@@ -286,7 +286,8 @@ public partial class TypeScriptAspect : IStObjEngineAspect, ICSCodeGeneratorWith
         // selection) is done by the TSContextInitializer.
         // What remains for the engine refactoring: the TypeScriptGroup/Package attributes should be EngineAttributes discovered
         // from the binPath.ConfigurationGroup.TypeSet (not ContextBoundDelegationAttributes read from the ITypeAttributesCache),
-        // and the RegisterTypeScriptTypeAttribute (a RegisterPocoTypeAttribute of CK.StObj.Model) should follow. The type name
+        // and the TypeScript side of the RegisterTypeScriptTypeAttribute should follow (it is a RegisterPocoTypeAttribute: an
+        // EngineAttribute of CK.Abstractions whose Poco registration is done by CK.Poco.Engine). The type name
         // patterns are matched by scanning the TypeSet: a pattern lookup in the GlobalTypeCache would be the generic version.
 
         // Avoid creating one immutable lib per BinPath.
