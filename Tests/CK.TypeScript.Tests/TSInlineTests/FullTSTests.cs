@@ -18,41 +18,29 @@ namespace CK.TypeScript.Tests.TSTests;
 [TestFixture]
 public class FullTSTests
 {
-    public interface IWithUnions : IPoco
+    public interface IWithDefaults : IPoco
     {
         /// <summary>
-        /// Gets or sets a nullable int or string.
+        /// Gets or sets a nullable int.
         /// </summary>
-        [UnionType]
-        object? NullableIntOrString { get; set; }
+        int? NullableInt { get; set; }
 
         /// <summary>
-        /// Gets or sets a non nullable int or string.
+        /// Gets or sets a non nullable int.
         /// </summary>
-        [UnionType]
-        object IntOrStringNoDefault { get; set; }
+        int IntNoDefault { get; set; }
 
         /// <summary>
-        /// Gets or sets a non nullable int or string with default.
+        /// Gets or sets a non nullable int with default.
         /// </summary>
         [DefaultValue( 3712 )]
-        [UnionType]
-        object IntOrStringWithDefault { get; set; }
+        int IntWithDefault { get; set; }
 
         /// <summary>
-        /// Gets or sets a non nullable int or string with default.
+        /// Gets or sets a nullable int with default.
         /// </summary>
         [DefaultValue( 42 )]
-        [UnionType]
-        object? NullableIntOrStringWithDefault { get; set; }
-
-        readonly struct UnionTypes
-        {
-            public (int, string) NullableIntOrString { get; }
-            public (int, string) IntOrStringNoDefault { get; }
-            public (int, string) IntOrStringWithDefault { get; }
-            public (int, string) NullableIntOrStringWithDefault { get; }
-        }
+        int? NullableIntWithDefault { get; set; }
     }
 
     /// <summary>
@@ -87,9 +75,9 @@ public class FullTSTests
         ISet<string> Set { get; }
 
         /// <summary>
-        /// Gets the union types poco.
+        /// Gets the poco with defaults.
         /// </summary>
-        IWithUnions Poco { get; }
+        IWithDefaults Poco { get; }
     }
 
     public record struct RecordData( DateTime Time, List<string> Names );
@@ -97,7 +85,7 @@ public class FullTSTests
     public interface IWithTyped : IPoco
     {
         IList<RecordData> TypedList { get; }
-        IDictionary<string, IWithUnions> TypedDic1 { get; }
+        IDictionary<string, IWithDefaults> TypedDic1 { get; }
         IDictionary<Guid, IWithReadOnly?> TypedDic2 { get; }
     }
 
@@ -109,7 +97,7 @@ public class FullTSTests
         var types = new[]
         {
             typeof( IWithReadOnly ),
-            typeof( IWithUnions ),
+            typeof( IWithDefaults ),
             typeof( IWithTyped )
         };
         configuration.FirstBinPath.Types.Add( types );
@@ -227,8 +215,8 @@ public class FullTSTests
     //    System.IO.File.WriteAllText( targetProjectPath.AppendPart( ".gitignore" ), "*" );
 
     //    var config = TestHelper.CreateDefaultEngineConfiguration();
-    //    config.FirstBinPath.Types.Add( typeof( IWithReadOnly ), typeof( IWithUnions ) );
-    //    config.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IWithReadOnly ), typeof( IWithUnions ) )
+    //    config.FirstBinPath.Types.Add( typeof( IWithReadOnly ), typeof( IWithDefaults ) );
+    //    config.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IWithReadOnly ), typeof( IWithDefaults ) )
     //                       .DefaultTypeScriptVersion = "5.4.2";
 
     //    await config.RunSuccessfullyAsync();

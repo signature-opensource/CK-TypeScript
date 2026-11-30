@@ -175,15 +175,6 @@ public sealed partial class CTSTypeSystem
                 GenerateCollectionJsonFunction( part, c );
                 GenerateCollectionNosjFunction( part, c );
             }
-            else if( ts is TSUnionType tU )
-            {
-                if( _typeScriptContext.Root.ReflectTS )
-                {
-                    part.Append( "allowedTypes: [ " );
-                    WriteItemTypes( part, tU.Types.Select( uT => uT.PocoType ) );
-                    part.Append( " ]," ).NewLine();
-                }
-            }
             else if( t.Kind == PocoTypeKind.Basic )
             {
                 // We always provide a json method, even if it is "return o;" (for types that support toJSON()).

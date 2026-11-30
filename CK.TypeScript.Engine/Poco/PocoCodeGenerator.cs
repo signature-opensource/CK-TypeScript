@@ -153,39 +153,15 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
             }
             else
             {
-                Throw.DebugAssert( "Handles array, list, set, dictionary, union and anonymous record here.",
+                Throw.DebugAssert( "Handles array, list, set, dictionary and anonymous record here.",
                                     t.Kind is PocoTypeKind.Array
                                               or PocoTypeKind.List
                                               or PocoTypeKind.HashSet
                                               or PocoTypeKind.Dictionary
-                                              or PocoTypeKind.UnionType
                                               or PocoTypeKind.AnonymousRecord );
                 if( t is ICollectionPocoType tColl )
                 {
                     ts = MapCollectionType( monitor, tsTypeManager, tColl );
-                }
-                else if( t is IUnionPocoType tU )
-                {
-                    var types = tU.AllowedTypes.Where( _typeScriptSet.Contains )
-                                               .Select( t => (t, ts: tsTypeManager.ResolveTSType( monitor, t )) ).ToArray();
-                    var b = new StringBuilder();
-                    foreach( var (_, u) in types )
-                    {
-                        if( b.Length > 0 ) b.Append( '|' );
-                        b.Append( u.NonNullable.TypeName );
-                    }
-                    var tName = b.ToString();
-                    ts = tsTypeManager.FindByTypeName( tName )
-                         ?? new TSUnionType( tsTypeManager,
-                                             tName,
-                                             i =>
-                                             {
-                                                 foreach( var t in types )
-                                                 {
-                                                     i.Import( t.ts );
-                                                 }
-                                             },
-                                             types );
                 }
                 else
                 {
