@@ -94,6 +94,14 @@ public sealed class TypeScriptBinPathAspectConfiguration : MultipleBinPathAspect
     /// </summary>
     public int? DevServerPort { get; set; }
 
+    /// <summary>
+    /// Gets or sets the path of the "TypeScript" section of the client in the host's configuration
+    /// ("CK-AppIdentity:Local:PartyClient:{Name}:TypeScript"), set by the TypeScript contributor of the App builder: the
+    /// engine burns there what it computes for the client (its <c>ProjectPath</c> and its <c>Facts</c>, see
+    /// <see cref="CK.TypeScript.TypeScriptClientConfiguration"/>). Null for a configuration that is not the client of a party.
+    /// </summary>
+    public string? ConfigurationPath { get; set; }
+
 
     /// <summary>
     /// Gets or sets the TypeScript target project path that contains the "ck-gen" folder.
@@ -306,6 +314,7 @@ public sealed class TypeScriptBinPathAspectConfiguration : MultipleBinPathAspect
         DevServerPort = (int?)e.Attribute( TypeScriptAspectConfiguration.xDevServerPort );
         var requestPath = (string?)e.Attribute( TypeScriptAspectConfiguration.xRequestPath );
         if( requestPath != null ) RequestPath = requestPath;
+        ConfigurationPath = (string?)e.Attribute( TypeScriptAspectConfiguration.xConfigurationPath );
         TargetProjectPath = e.Attribute( TypeScriptAspectConfiguration.xTargetProjectPath )?.Value;
         Barrels.Clear();
         Barrels.AddRange( e.Elements( TypeScriptAspectConfiguration.xBarrels )
@@ -452,6 +461,7 @@ public sealed class TypeScriptBinPathAspectConfiguration : MultipleBinPathAspect
                Kind != ClientKind.None ? new XAttribute( TypeScriptAspectConfiguration.xKind, Kind.ToString() ) : null,
                DevServerPort != null ? new XAttribute( TypeScriptAspectConfiguration.xDevServerPort, DevServerPort.Value ) : null,
                _requestPath != null ? new XAttribute( TypeScriptAspectConfiguration.xRequestPath, _requestPath ) : null,
+               ConfigurationPath != null ? new XAttribute( TypeScriptAspectConfiguration.xConfigurationPath, ConfigurationPath ) : null,
                new XAttribute( TypeScriptAspectConfiguration.xTargetProjectPath, TargetProjectPath ),
                new XElement( TypeScriptAspectConfiguration.xBarrels,
                                 Barrels.Select( p => new XElement( TypeScriptAspectConfiguration.xBarrel, new XAttribute( EngineConfiguration.xPath, p ) ) ) ),

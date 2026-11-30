@@ -144,4 +144,9 @@ public sealed partial class TypeScriptAspectConfiguration
     /// </summary>
     public static readonly XName xRequestPath = XNamespace.None + "RequestPath";
 
+    /// <summary>
+    /// The <see cref="TypeScriptBinPathAspectConfiguration.ConfigurationPath"/> attribute name.
+    /// </summary>
+    public static readonly XName xConfigurationPath = XNamespace.None + "ConfigurationPath";
+
 }

@@ -5,8 +5,8 @@ namespace CK.Setup;
 
 /// <summary>
 /// The TypeScript packages selected for each TypeScript configuration of a BinPath group (by its name), published by the
-/// <see cref="TypeScriptAspect"/> once its contexts are prepared: the <see cref="ClientDirectoryImpl"/> waits for it to
-/// compute the facts of the client applications.
+/// <see cref="TypeScriptAspect"/> once its contexts are prepared (in the service container of the legacy code generation):
+/// the <see cref="TypeScriptClientsAttributeImpl"/> reads it to compute the facts of the clients.
 /// </summary>
 sealed class TypeScriptPackageSelection
 {

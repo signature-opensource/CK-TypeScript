@@ -293,7 +293,7 @@ public partial class TypeScriptAspect : IStObjEngineAspect, ICSCodeGeneratorWith
         // cachedKey is the last one.
         TypeScriptAspectConfiguration? cachedKey = null;
         ImmutableDictionary<string, SVersionBound>? cachedLibVersionsConfig = null;
-        // The selected packages of each configuration, for the facts of the client applications (ClientDirectoryImpl).
+        // The selected packages of each configuration, for the facts of the clients (TypeScriptClientsAttributeImpl).
         var selection = new Dictionary<string, IReadOnlyList<Type>>();
 
         foreach( var tsBinPathConfig in configs )

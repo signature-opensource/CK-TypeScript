@@ -29,32 +29,38 @@ the model of the generated code is [CK.TypeScript.CodeGen](../CK.TypeScript.Code
 `CKomposableAppBuilderExtensions.EnsureDefaultTypeScriptAspectConfiguration` ensures that the aspect and a BinPath
 configuration exist in a builder.
 
-The [`ClientDirectoryImpl`](ClientDirectoryImpl.cs) generates the `ClientDirectory` of the host from the configurations
-that are client applications. The facts of a client application (`ClientInfo.Facts`) are the union of the
-`[PartyClientFact]` of its selected TypeScript packages: it waits for the package selection of the `TypeScriptAspect`
-(the `TypeScriptPackageSelection` it publishes), and computes them once per build.
+The engine of the TypeScript clients, [`TypeScriptClientsAttributeImpl`](TypeScriptClientsAttributeImpl.cs) (the
+`[TypeScriptClients]` of the driver of the "TypeScript" client feature), is an engine handler (CK.Engine.ReaDI): once the
+legacy engine has generated the code of an App, it reads the package selection of the `TypeScriptAspect` (the
+`TypeScriptPackageSelection` it publishes, through `LegacyAppCode.Services`) and burns, in the generated code of the App
+(the `CompiledConfigurationBuilder` of CK.Engine), what the build computes for each client of a party (a configuration
+with a `ConfigurationPath`): its `ProjectPath` and its `Facts` (the union of the `[PartyClientFact]` of its selected
+TypeScript packages). It also writes the `"$StObjGen/Clients.props"` of the host: the client applications (`Kind`) that
+its publication builds.
 
 ## The TypeScript clients declared by the parties ("ckonf.json")
 
-When a "XXX.Builder" project has a `ckonf.json` (see CK.AppBuilder), a TypeScript framework package configures this aspect
-from the clients that the parties declare with its client feature: CK.TS.Angular for `"NgApp"`. Its contributor
-specializes [`TypeScriptFrameworkAppBuilderContributor`](TypeScriptFrameworkAppBuilderContributor.cs) with its feature
-name (it requires the `AppIdentityAppBuilderContributor` of CK.AppIdentity.Engine):
+When a "XXX.Builder" project has a `ckonf.json` (see CK.AppBuilder), the
+[`TypeScriptAppBuilderContributor`](TypeScriptAppBuilderContributor.cs) configures this aspect from the clients that the
+parties declare with the "TypeScript" client feature (it requires the `AppIdentityAppBuilderContributor` of
+CK.AppIdentity.Engine):
 
-- a client that has the feature is a `TypeScriptBinPathAspectConfiguration` of its App: its name is the client name;
-- the feature declares its compile time model (`[CompileConfiguration<TModel>]`, the model being or deriving from
-  [`TypeScriptClientCompileConfiguration`](../CK.TypeScript/Configuration/TypeScriptClientCompileConfiguration.cs)):
-  `TargetProjectPath`, `IntegrationMode`, `ActiveCultures`, `Barrels`..., the `RequestPath` (optional: `/{kebab-name}`
-  by default, `/` for the default client) and the `DevServerPort` of the client, and the TypeScript settings of its
-  types (`Types`: `{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`). The App builder reads
-  it (an unknown key is an error) and the contributor receives it
-  (`AppIdentityAppBuilderContributor.DeclaredClient.GetCompileModel`): it never reads the section;
+- a client that has the feature is a `TypeScriptBinPathAspectConfiguration` of its App: its name is the client name,
+  its `ConfigurationPath` the path of its "TypeScript" section in the host's configuration;
+- the App builder reads the Compile view of its model
+  ([`TypeScriptClientConfiguration`](../CK.TypeScript/Configuration/TypeScriptClientConfiguration.cs)): `TargetProjectPath`,
+  `IntegrationMode`, `ActiveCultures`, `Barrels`..., and the TypeScript settings of its types (`Types`:
+  `{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`). An unknown key is an error, and so is
+  a value that the engine writes (`ProjectPath`, `Facts`). The contributor receives the model
+  (`AppIdentityAppBuilderContributor.DeclaredClient.GetCompileView`): it never reads the section;
 - the `Types` and `ExcludedTypes` of the client are its type set (type names);
-- two clients at the same request path are an error;
-- the client is handled (`DeclaredClient.SetHandled( featureName )`): a client has one build feature;
+- the client is handled (`DeclaredClient.SetHandled( "TypeScript" )`): a client has one build feature;
 - the presence of a client gives the `TypeScriptAspectConfiguration`;
-- the keys of the model are compile time keys: they are not projected in the host's `appsettings.json`, the feature
-  stays declared (written `true` when it is emptied, `AppConfiguration.AddDeclarationKey`).
+- the values of the model are burnt: they are not projected in the host's `appsettings.json`, the feature stays
+  declared (written `true` when it is emptied, `AppConfiguration.AddDeclarationKey`).
+
+A TypeScript framework completes the configuration of its clients: the contributor of CK.TS.Angular (`"NgApp"`) finds it
+(`TypeScriptAppBuilderContributor.FindConfiguration`) and sets its web build (`RequestPath`, `DevServerPort`).
 
 ```jsonc
 "PartyClient": {

@@ -64,46 +64,49 @@ public class ClientConfigurationTests
         Directory.Exists( projectPath.Combine( "Clients/MiniApp/ck-gen" ) ).ShouldBeTrue();
     }
 
+    // The path of the "TypeScript" section of a client of the root party in the host's configuration.
+    static string SectionOf( string client ) => $"CK-AppIdentity:Local:PartyClient:{client}:TypeScript";
+
     [Test]
-    public async Task the_ClientDirectory_lists_the_client_applications_Async()
+    public async Task the_engine_burns_the_ProjectPath_of_the_clients_and_writes_the_client_applications_Async()
     {
         var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
         engineConfig.FirstBinPath.ProjectPath = projectPath;
         // The generated sources must not be written in the test project (they would be compiled by it).
         engineConfig.FirstBinPath.GenerateSourceFiles = false;
-        engineConfig.FirstBinPath.Types.Add( typeof( ClientDirectory ) );
+        // The engine of the TypeScript clients is the one of the driver of the "TypeScript" client feature.
+        engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ) );
         engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
         var app = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
         app.Name = "App";
         app.Kind = ClientKind.DefaultApp;
         app.DevServerPort = 4200;
         app.IntegrationMode = CKGenIntegrationMode.None;
-        app.AddOtherConfiguration( new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None } );
-        // Not a client application.
+        app.ConfigurationPath = SectionOf( "App" );
+        app.AddOtherConfiguration( new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None, ConfigurationPath = SectionOf( "MiniApp" ) } );
+        // Not a client application, not the client of a party.
         app.AddOtherConfiguration( new TypeScriptBinPathAspectConfiguration { Name = "Lib", IntegrationMode = CKGenIntegrationMode.None } );
 
-        await using var auto = (await engineConfig.RunSuccessfullyAsync()).CreateAutomaticServices();
-        var clients = auto.Services.GetRequiredService<ClientDirectory>().Clients;
-        // The default client application is the last one.
-        clients.Select( c => c.ToString() ).ShouldBe( ["MiniApp (/mini-app)", "App (/)"] );
-        var mini = clients[0];
-        mini.ProjectPath.Path.ShouldBe( "Clients/MiniApp" );
-        mini.OutputPath.Path.ShouldBe( "dist/MiniApp/browser" );
-        mini.TypeFilterName.ShouldBe( "TypeScriptMiniApp" );
-        mini.DevServerPort.ShouldBe( 4201 );
-        clients[1].TypeFilterName.ShouldBe( "TypeScriptApp" );
-        clients[1].DevServerPort.ShouldBe( 4200 );
+        var map = (await engineConfig.RunSuccessfullyAsync()).LoadMap();
+        var burnt = map.CompiledConfiguration.Values;
+        burnt[$"{SectionOf( "MiniApp" )}:ProjectPath"].ShouldBe( "Clients/MiniApp" );
+        burnt[$"{SectionOf( "App" )}:ProjectPath"].ShouldBe( "Clients/App" );
+        burnt.Keys.ShouldNotContain( k => k.Contains( "Lib" ) );
+        // The client applications that the publication of the host builds: the default one is the last one.
+        var props = File.ReadAllText( projectPath.Combine( "$StObjGen/Clients.props" ) );
+        props.ShouldContain( "<CKClientApplication Include=\"Clients/MiniApp\" Name=\"MiniApp\" OutputPath=\"dist/MiniApp/browser\"" );
+        props.IndexOf( "Name=\"MiniApp\"" ).ShouldBeLessThan( props.IndexOf( "Name=\"App\"" ) );
+        props.ShouldNotContain( "Lib" );
     }
 
     [Test]
-    public async Task without_TypeScript_aspect_the_ClientDirectory_is_empty_Async()
+    public async Task without_TypeScript_aspect_nothing_is_burnt_Async()
     {
-        // No package selection to wait for: the directory is generated at once.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
-        engineConfig.FirstBinPath.Types.Add( typeof( ClientDirectory ) );
-        await using var auto = (await engineConfig.RunSuccessfullyAsync()).CreateAutomaticServices();
-        auto.Services.GetRequiredService<ClientDirectory>().Clients.ShouldBeEmpty();
+        engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ) );
+        var map = (await engineConfig.RunSuccessfullyAsync()).LoadMap();
+        map.CompiledConfiguration.Values.ShouldBeEmpty();
     }
 
     [TypeScriptPackage]
@@ -121,13 +124,13 @@ public class ClientConfigurationTests
     public sealed class OtherFactPackage : TypeScriptPackage { }
 
     [Test]
-    public async Task the_facts_of_a_client_application_are_the_ones_of_its_selected_packages_Async()
+    public async Task the_facts_of_a_client_are_the_ones_of_its_selected_packages_Async()
     {
         var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
         engineConfig.FirstBinPath.ProjectPath = projectPath;
         engineConfig.FirstBinPath.GenerateSourceFiles = false;
-        engineConfig.FirstBinPath.Types.Add( typeof( ClientDirectory ),
+        engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ),
                                              typeof( EnlistmentFactPackage ),
                                              typeof( AdminFactPackage ),
                                              typeof( OtherFactPackage ) );
@@ -137,18 +140,21 @@ public class ClientConfigurationTests
         app.Kind = ClientKind.DefaultApp;
         app.DevServerPort = 4200;
         app.IntegrationMode = CKGenIntegrationMode.None;
+        app.ConfigurationPath = SectionOf( "App" );
         // The App lists the Enlistment package: it requires the Admin one.
         app.Types.Add( typeof( EnlistmentFactPackage ), null );
-        var mini = new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None };
+        var mini = new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None, ConfigurationPath = SectionOf( "MiniApp" ) };
         mini.Types.Add( typeof( OtherFactPackage ), null );
         app.AddOtherConfiguration( mini );
 
-        await using var auto = (await engineConfig.RunSuccessfullyAsync()).CreateAutomaticServices();
-        var clients = auto.Services.GetRequiredService<ClientDirectory>().Clients;
-        var appFacts = clients.Single( c => c.Name == "App" ).Facts;
-        appFacts.ToString().ShouldBe( "Admin, Console, Enlistment=app-identity/enlist" );
-        appFacts.Get( "Enlistment" ).ShouldBe( ["app-identity/enlist"] );
-        clients.Single( c => c.Name == "MiniApp" ).Facts.ToString().ShouldBe( "Other" );
+        var map = (await engineConfig.RunSuccessfullyAsync()).LoadMap();
+        var burnt = map.CompiledConfiguration.Values;
+        // A fact without value has an empty value.
+        burnt.Where( kv => kv.Key.StartsWith( $"{SectionOf( "App" )}:Facts:" ) )
+             .Select( kv => $"{kv.Key[(SectionOf( "App" ).Length + 7)..]}={kv.Value}" )
+             .ShouldBe( ["Admin=", "Console=", "Enlistment=app-identity/enlist"], ignoreOrder: true );
+        burnt[$"{SectionOf( "MiniApp" )}:Facts:Other"].ShouldBe( "" );
+        burnt.Keys.Count( k => k.StartsWith( $"{SectionOf( "MiniApp" )}:Facts:" ) ).ShouldBe( 1 );
     }
 
     static EngineConfiguration CreateTwoConfigurations(TypeScriptBinPathAspectConfiguration c1, TypeScriptBinPathAspectConfiguration c2 )
