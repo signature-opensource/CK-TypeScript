@@ -71,8 +71,20 @@ public readonly struct TSField
 
     internal static TSField Create( IActivityMonitor monitor, TypeScriptContext context, IPocoField field, ITSType tsFieldType )
     {
-        var doc = GetDocumentation( monitor, context.Root, field.Originator );
+        var doc = field is IPrimaryPocoField primaryField
+                    ? GetPrimaryFieldDocumentation( monitor, context.Root, primaryField )
+                    : GetDocumentation( monitor, context.Root, field.Originator );
         return new TSField( field, tsFieldType, doc, context.Root.ToIdentifier( field.Name ) );
+
+        static ImmutableArray<XElement> GetPrimaryFieldDocumentation( IActivityMonitor monitor, TypeScriptRoot root, IPrimaryPocoField field )
+        {
+            if( !root.DocBuilder.GenerateDocumentation )
+            {
+                return ImmutableArray<XElement>.Empty;
+            }
+            return XmlDocumentationReader.GetDocumentationFor( monitor, field.DeclaredProperties.Select( i => i.PropertyInfo ), root.Memory )
+                                         .ToImmutableArray();
+        }
 
         static ImmutableArray<XElement> GetDocumentation( IActivityMonitor monitor, TypeScriptRoot root, object? originator )
         {
@@ -84,9 +96,6 @@ public readonly struct TSField
             {
                 case null:
                     return ImmutableArray<XElement>.Empty;
-                case IPocoPropertyInfo p:
-                    return XmlDocumentationReader.GetDocumentationFor( monitor, p.DeclaredProperties.Select( i => i.PropertyInfo ), root.Memory )
-                                                    .ToImmutableArray();
                 case MemberInfo m:
                     var d = XmlDocumentationReader.GetDocumentationFor( monitor, m, root.Memory );
                     return d != null ? ImmutableArray.Create( d ) : ImmutableArray<XElement>.Empty;

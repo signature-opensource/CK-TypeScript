@@ -1,5 +1,5 @@
 import { IPoco } from '../../../Core/IPoco';
-import { WithUnions } from './WithUnions';
+import { WithDefaults } from './WithDefaults';
 
 /**
  * Demonstrates the read only properties support.
@@ -26,9 +26,9 @@ public readonly map: Map<string,number|undefined>;
  **/
 public readonly set: Set<string>;
 /**
- * The union types poco.
+ * The poco with defaults.
  **/
-public readonly poco: WithUnions;
+public readonly poco: WithDefaults;
 public constructor()
 public constructor(
 targetPath?: string,
@@ -36,21 +36,21 @@ power?: number,
 list?: Array<string>,
 map?: Map<string,number|undefined>,
 set?: Set<string>,
-poco?: WithUnions)
+poco?: WithDefaults)
 constructor(
 targetPath?: string,
 power?: number,
 list?: Array<string>,
 map?: Map<string,number|undefined>,
 set?: Set<string>,
-poco?: WithUnions)
+poco?: WithDefaults)
 {
 this.targetPath = targetPath ?? "The/Default/Path";
 this.power = power;
 this.list = list ?? [];
 this.map = map ?? new Map<string,number|undefined>();
 this.set = set ?? new Set<string>();
-this.poco = poco ?? new WithUnions();
+this.poco = poco ?? new WithDefaults();
 }
-readonly _brand!: IPoco["_brand"] & {"0":any};
+readonly _brand!: IPoco["_brand"] & {"1":any};
 }
