@@ -14,11 +14,11 @@
     <!-- The engine handlers (TypeScriptClientsAttributeImpl). -->
     <PackageReference Include="CK.Engine" Version="37.0.0-0.uc.4.ci.95" />
     <!-- CK.TypeScript references CK.AppIdentity.PartyClient: its engine references the engine of CK.AppIdentity. -->
-    <PackageReference Include="CK.AppIdentity.Engine" Version="3.0.0-0.uc.4.ci.221" />
+    <PackageReference Include="CK.AppIdentity.Engine" Version="3.0.0-0.uc.4.ci.222" />
       
-    <PackageReference Include="CK.Html.Transform" Version="3.0.1-0.uc.1.ci.23" />
-    <PackageReference Include="CK.Less.Transform" Version="3.0.1-0.uc.1.ci.23" />
-    <PackageReference Include="CK.TypeScript.Transform" Version="3.0.1-0.uc.1.ci.23" />
+    <PackageReference Include="CK.Html.Transform" Version="3.0.1-0.uc.1.ci.24" />
+    <PackageReference Include="CK.Less.Transform" Version="3.0.1-0.uc.1.ci.24" />
+    <PackageReference Include="CK.TypeScript.Transform" Version="3.0.1-0.uc.1.ci.24" />
     <ProjectReference Include="..\CK.TypeScript\CK.TypeScript.csproj" />
     <ProjectReference Include="..\CK.TypeScript.CodeGen\CK.TypeScript.CodeGen.csproj" />
     <!-- TypeScript Engine doesn't use the LiveEngine. This reference is here to bring the
