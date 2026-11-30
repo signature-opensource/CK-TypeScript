@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
 
-[assembly: AppBuilderContributor( typeof( CK.Setup.TypeScriptAppBuilderContributor ) )]
+[assembly: CK.Setup.AppBuilderContributor( typeof( CK.Setup.TypeScriptAppBuilderContributor ) )]
 
 namespace CK.Setup;
 
