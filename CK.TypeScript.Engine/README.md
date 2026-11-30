@@ -64,9 +64,10 @@ A TypeScript framework completes the configuration of its clients: the contribut
 
 ```jsonc
 "PartyClient": {
-  "App":     { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+  "App":     { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
   "MiniApp": { "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
-               "NgApp": { "ActiveCultures": [ "en", "fr" ], "DevServerPort": 4201 },
+               "TypeScript": { "ActiveCultures": [ "en", "fr" ] },
+               "NgApp": { "DevServerPort": 4201 },
                "Hosting": true }
 }
 ```
