@@ -14,8 +14,7 @@ namespace CK.TypeScript;
 /// Two values are written by the engine, never by the configuration: <see cref="ProjectPath"/> and <see cref="Facts"/>.
 /// </para>
 /// </summary>
-[ConfigurationModel]
-public sealed class TypeScriptClientConfiguration
+public sealed class TypeScriptClientConfiguration : IConfigurationModel
 {
     /// <summary>
     /// Gets the TypeScript target project path that contains the "ck-gen" folder: "{ProjectPath}/Clients/{Name}" by default
@@ -110,8 +109,7 @@ public sealed class TypeScriptClientConfiguration
 /// The TypeScript settings of a type (or of the types that match a pattern) of a client: see <see cref="TypeScriptClientConfiguration.Types"/>.
 /// The same settings as the ones of <see cref="TypeScriptTypeAttribute"/>.
 /// </summary>
-[ConfigurationModel]
-public sealed class TypeScriptTypeConfiguration
+public sealed class TypeScriptTypeConfiguration : IConfigurationModel
 {
     /// <summary>
     /// Gets the assembly qualified name of the type, or a pattern of type names.
