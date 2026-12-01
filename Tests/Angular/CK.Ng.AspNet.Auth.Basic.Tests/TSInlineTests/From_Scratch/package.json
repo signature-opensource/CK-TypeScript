@@ -36,7 +36,7 @@
     "@angular/compiler-cli": "^22.3",
     "@types/jest": "^30.0.0",
     "@types/luxon": "^3.6.2",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@yarnpkg/sdks": "^3.3.2",
     "axios": "^1.7.7",
     "jest": "^30.5.2",
