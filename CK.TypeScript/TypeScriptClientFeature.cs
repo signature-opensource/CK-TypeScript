@@ -12,7 +12,7 @@ namespace CK.TypeScript;
 /// and its <see cref="Facts"/> (the facts of its TypeScript packages, contributed to the description of the client).
 /// </para>
 /// </summary>
-[PartyClientFeature( "TypeScript", TypeActivation.Optional )]
+[PartyClientFeature( "TypeScript" )]
 public sealed class TypeScriptClientFeature : ClientFeature
 {
     /// <summary>
