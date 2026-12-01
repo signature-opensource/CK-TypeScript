@@ -423,13 +423,13 @@ public sealed partial class TypeScriptIntegrationContext
                 SetResolution( monitor, pattern, d );
             }
         }
-        // We try to skip the run by default but if Yarn TypeScript sdk must be handled
+        // We try to skip the install by default but if Yarn TypeScript sdk must be handled
         // or there are "latest" versions to install, this will not be possible.
-        bool canSkipRun = true;
+        bool canSkipInstall = true;
         var finalCommand = new StringBuilder();
         if( _shouldAlignYarnSdkVersion )
         {
-            canSkipRun = false;
+            canSkipInstall = false;
             // Temporary workaround: @yarnpkg/core@4.9.2 (required by @yarnpkg/sdks@3.3.1 through "^4.9.1") has been published
             // with a "got": "patch:got@npm%3A11.8.2#~/.yarn/patches/..." dependency that references a patch file of the Yarn
             // repository itself: resolution fails with ENOENT in any project without a yarn.lock.
@@ -452,26 +452,26 @@ public sealed partial class TypeScriptIntegrationContext
             if( !YarnHelper.HasInstallStateGZ( _configuration.TargetProjectPath ) )
             {
                 monitor.Trace( $"No '.yarn/install-state.gz' found. 'yarn install' will be done. " );
-                canSkipRun = false;
+                canSkipInstall = false;
             }
             if( !YarnHelper.HasYarnLockFile( _configuration.TargetProjectPath ) )
             {
                 monitor.Trace( $"No 'yarn.lock' file found. 'yarn install' will be done. " );
-                canSkipRun = false;
+                canSkipInstall = false;
             }
             else if( !YarnHelper.HasWorkspaceEntry( _configuration.TargetProjectPath, _targetPackageJson.Name ) )
             {
                 // The "name" of the package.json changed since the last install: the install state is stale (yarn
                 // doesn't find the workspace of the project).
                 monitor.Trace( $"The 'yarn.lock' has no entry for the workspace '{_targetPackageJson.Name}'. 'yarn install' will be done. " );
-                canSkipRun = false;
+                canSkipInstall = false;
             }
         }
         ExtractLatestDependencies( monitor,
                                    _targetPackageJson,
                                    finalCommand,
                                    out PackageDependency[] manualPeerDeps,
-                                   ref canSkipRun );
+                                   ref canSkipInstall );
         // The application's .yarnrc.yml: the engine owns its "packageExtensions" setting only (Yarn itself
         // writes settings in it, for instance when it migrates an older lockfile).
         var yarnRcPath = _configuration.TargetProjectPath.AppendPart( ".yarnrc.yml" );
@@ -479,7 +479,7 @@ public sealed partial class TypeScriptIntegrationContext
         var newYarnRc = YarnSettings.UpdateYarnRc( currentYarnRc, _yarnSettings );
         // The install marker is the hash of the package.json and .yarnrc.yml texts that have been installed.
         var markerPath = YarnHelper.GetInstallMarkerPath( _configuration.TargetProjectPath );
-        if( canSkipRun && manualPeerDeps.Length == 0 )
+        if( canSkipInstall && manualPeerDeps.Length == 0 )
         {
             var text = _targetPackageJson.WriteAsString();
             var marker = File.Exists( markerPath ) ? File.ReadAllText( markerPath ) : null;
@@ -579,7 +579,7 @@ public sealed partial class TypeScriptIntegrationContext
                                            PackageJsonFile packageJson,
                                            StringBuilder finalCommand,
                                            out PackageDependency[] manualPeerDeps,
-                                           ref bool canSkipRun )
+                                           ref bool canSkipInstall )
     {
         var manual = packageJson.Dependencies.RemoveLatestDependencies();
         int idxLocalCkGen = manual.IndexOf( dep => dep.Name == "@local/ck-gen" );
@@ -596,7 +596,7 @@ public sealed partial class TypeScriptIntegrationContext
             manualPeerDeps = manual.Where( d => d.DependencyKind is DependencyKind.PeerDependency ).ToArray();
             if( regDeps.Any() ) finalCommand.Append( $" && yarn add {regDeps.Select( d => d.Name ).Concatenate( " " )}" );
             if( devDeps.Any() ) finalCommand.Append( $" && yarn add -D {devDeps.Select( d => d.Name ).Concatenate( " " )}" );
-            canSkipRun = false;
+            canSkipInstall = false;
         }
     }
 

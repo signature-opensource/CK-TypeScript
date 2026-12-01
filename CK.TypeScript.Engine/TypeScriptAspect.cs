@@ -223,8 +223,6 @@ public partial class TypeScriptAspect : IStObjEngineAspect, ICSCodeGeneratorWith
 
     }
 
-    bool IStObjEngineAspect.OnSkippedRun( IActivityMonitor monitor ) => true;
-
     bool IStObjEngineAspect.RunPreCode( IActivityMonitor monitor, IStObjEngineRunContext context ) => true;
 
     CSCodeGenerationResult ICSCodeGenerator.Implement( IActivityMonitor monitor, ICSCodeGenerationContext c )
