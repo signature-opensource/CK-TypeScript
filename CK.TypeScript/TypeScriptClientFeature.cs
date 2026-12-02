@@ -19,10 +19,9 @@ public sealed class TypeScriptClientFeature : ClientFeature
     /// Initializes a new feature.
     /// </summary>
     /// <param name="client">The client.</param>
-    /// <param name="configuration">The "Local:PartyClient:{Name}:TypeScript" configuration section.</param>
     /// <param name="model">The configuration model.</param>
-    public TypeScriptClientFeature( PartyClient client, ImmutableConfigurationSection configuration, TypeScriptClientConfiguration model )
-        : base( client, configuration )
+    public TypeScriptClientFeature( PartyClient client, TypeScriptClientConfiguration model )
+        : base( client )
     {
         Model = model;
         Facts = ClientApplicationFacts.Create( model.Facts );
@@ -65,9 +64,9 @@ public sealed class TypeScriptClientFeature : ClientFeature
 public sealed class TypeScriptClientFeatureDriver : ClientFeatureDriver<TypeScriptClientFeature, TypeScriptClientConfiguration>
 {
     /// <inheritdoc />
-    protected override TypeScriptClientFeature? Create( IActivityMonitor monitor, PartyClient client, ImmutableConfigurationSection configuration, TypeScriptClientConfiguration model )
+    protected override TypeScriptClientFeature? Create( IActivityMonitor monitor, PartyClient client, TypeScriptClientConfiguration model )
     {
-        return new TypeScriptClientFeature( client, configuration, model );
+        return new TypeScriptClientFeature( client, model );
     }
 }
 
