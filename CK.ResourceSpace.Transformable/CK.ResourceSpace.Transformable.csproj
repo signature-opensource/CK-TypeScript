@@ -5,10 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CK.Transform.Core" Version="4.0.0-0.linux.0.ci.3" />
+    <PackageReference Include="CK.Transform.Core" Version="4.0.0-0.linux" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="CK.BinarySerialization.Sliced" Version="16.0.0-0.linux.0.ci.3" />
-    <PackageReference Include="CK.ResourceSpace" Version="3.0.0-0.linux.0.ci.3" />
+    <PackageReference Include="CK.BinarySerialization.Sliced" Version="16.0.0-0.linux.1" />
+    <PackageReference Include="CK.ResourceSpace" Version="3.0.0-0.linux.1" />
   </ItemGroup>
 </Project>
