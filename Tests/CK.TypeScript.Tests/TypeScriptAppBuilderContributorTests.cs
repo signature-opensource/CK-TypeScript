@@ -31,19 +31,21 @@ public class TypeScriptAppBuilderContributorTests
     {
         var (context, appIdentity, success) = Contribute( """
             {
-              "FullName": "Sample/$Front",
-              "Local": {
-                "PartyClient": {
-                  "App": { "TypeScript": true },
-                  "MiniApp": {
-                    "Types": [ "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests, CK.TypeScript.Tests" ],
-                    "TypeScript": {
-                      "ActiveCultures": [ "en", "fr" ],
-                      "Types": [ { "Name": "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests+Configured, CK.TypeScript.Tests", "TypeName": "Renamed" } ]
+              "AppIdentity": {
+                "FullName": "Sample/$Front",
+                "Local": {
+                  "PartyClient": {
+                    "App": { "TypeScript": true },
+                    "MiniApp": {
+                      "Types": [ "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests, CK.TypeScript.Tests" ],
+                      "TypeScript": {
+                        "ActiveCultures": [ "en", "fr" ],
+                        "Types": [ { "Name": "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests+Configured, CK.TypeScript.Tests", "TypeName": "Renamed" } ]
+                      },
+                      "Hosting": { "UseDist": true, "StaticFiles": { "AssetsMaxAge": "01:00:00" } }
                     },
-                    "Hosting": { "UseDist": true, "StaticFiles": { "AssetsMaxAge": "01:00:00" } }
-                  },
-                  "Tool": { "Native": { "Store": "Play" } }
+                    "Tool": { "Native": { "Store": "Play" } }
+                  }
                 }
               }
             }
@@ -56,7 +58,7 @@ public class TypeScriptAppBuilderContributorTests
         // Not a client application until its framework says so (its web build: "NgApp").
         all["App"].Kind.ShouldBe( ClientKind.None );
         // Where the engine burns what it computes for the client.
-        all["MiniApp"].ConfigurationPath.ShouldBe( "CK-AppIdentity:Local:PartyClient:MiniApp:TypeScript" );
+        all["MiniApp"].ConfigurationPath.ShouldBe( "AppIdentity:Local:PartyClient:MiniApp:TypeScript" );
         all["MiniApp"].ActiveCultures.Select( c => c.Name ).ShouldBe( ["en", "fr"], ignoreOrder: true );
         // The type set of the client is read by the TypeScript engine from the computed set: the TypeScript settings of
         // its types are the "Types" of the model.
@@ -68,16 +70,16 @@ public class TypeScriptAppBuilderContributorTests
         // The Compile values of the model are burnt (the AppIdentity contributor declares them), with the type set as
         // compile keys; not the run time keys of "Hosting".
         var app = context.Apps[0];
-        app.CompileValues.ShouldBe( ["Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
-                                     "Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
-        app.CompileKeys.ShouldBe( ["Local:PartyClient:MiniApp:Types",
-                                   "Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
-                                   "Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
+        app.CompileValues.ShouldBe( ["AppIdentity:Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
+                                     "AppIdentity:Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
+        app.CompileKeys.ShouldBe( ["AppIdentity:Local:PartyClient:MiniApp:Types",
+                                   "AppIdentity:Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
+                                   "AppIdentity:Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
         // The features stay declared in the projection.
-        app.DeclarationKeys.ShouldBe( ["Local:PartyClient:App:TypeScript", "Local:PartyClient:MiniApp:TypeScript"], ignoreOrder: true );
+        app.DeclarationKeys.ShouldBe( ["AppIdentity:Local:PartyClient:App:TypeScript", "AppIdentity:Local:PartyClient:MiniApp:TypeScript"], ignoreOrder: true );
     }
 
-    [TestCase( """{ "TypeScript": { "Kind": "App" } }""", "Unknown key 'ckonf:Apps:Front:Local:PartyClient:App:TypeScript:Kind'" )]
+    [TestCase( """{ "TypeScript": { "Kind": "App" } }""", "Unknown key 'ckonf:Apps:Front:AppIdentity:Local:PartyClient:App:TypeScript:Kind'" )]
     [TestCase( """{ "TypeScript": "yes" }""", "a feature is declared by true or by its section" )]
     [TestCase( """{ "TypeScript": { "Facts": { "Admin": "" } } }""", "can't be configured: the engine computes it." )]
     [TestCase( """{ "TypeScript": { "ProjectPath": "Clients/App" } }""", "can't be configured: the engine computes it." )]
@@ -85,7 +87,7 @@ public class TypeScriptAppBuilderContributorTests
     {
         using( TestHelper.Monitor.CollectTexts( out var texts ) )
         {
-            var (_, _, success) = Contribute( $$"""{ "FullName": "Sample/$Front", "Local": { "PartyClient": { "App": {{client}} } } }""" );
+            var (_, _, success) = Contribute( $$"""{ "AppIdentity": { "FullName": "Sample/$Front", "Local": { "PartyClient": { "App": {{client}} } } } }""" );
             success.ShouldBeFalse();
             texts.ShouldContain( t => t.Contains( expected ), $"Expected: {expected}" );
         }
@@ -94,7 +96,7 @@ public class TypeScriptAppBuilderContributorTests
     [Test]
     public void without_TypeScript_client_there_is_no_aspect()
     {
-        var (context, _, success) = Contribute( """{ "FullName": "Sample/$Front" }""" );
+        var (context, _, success) = Contribute( """{ "AppIdentity": { "FullName": "Sample/$Front" } }""" );
         success.ShouldBeTrue();
         context.EngineConfiguration.FindAspect<TypeScriptAspectConfiguration>().ShouldBeNull();
     }

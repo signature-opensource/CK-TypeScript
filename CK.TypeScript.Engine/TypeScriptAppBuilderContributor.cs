@@ -120,7 +120,7 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
         var m = c.GetCompileView<TypeScriptClientConfiguration>( FeatureName ) ?? new TypeScriptClientConfiguration();
         var x = new XElement( "TypeScript",
                               new XAttribute( "Name", c.Name ),
-                              new XAttribute( TypeScriptAspectConfiguration.xConfigurationPath, c.App.ToHostPath( $"{c.RelativePath}:{FeatureName}" ) ) );
+                              new XAttribute( TypeScriptAspectConfiguration.xConfigurationPath, $"{c.RelativePath}:{FeatureName}" ) );
         Add( "TargetProjectPath", m.TargetProjectPath );
         Add( "DefaultTypeScriptVersion", m.DefaultTypeScriptVersion );
         Add( "IntegrationMode", m.IntegrationMode?.ToString() );

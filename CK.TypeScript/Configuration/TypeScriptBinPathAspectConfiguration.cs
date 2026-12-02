@@ -96,7 +96,7 @@ public sealed class TypeScriptBinPathAspectConfiguration : MultipleBinPathAspect
 
     /// <summary>
     /// Gets or sets the path of the "TypeScript" section of the client in the host's configuration
-    /// ("CK-AppIdentity:Local:PartyClient:{Name}:TypeScript"), set by the TypeScript contributor of the App builder: the
+    /// ("AppIdentity:Local:PartyClient:{Name}:TypeScript"), set by the TypeScript contributor of the App builder: the
     /// engine burns there what it computes for the client (its <c>ProjectPath</c> and its <c>Facts</c>, see
     /// <see cref="CK.TypeScript.TypeScriptClientConfiguration"/>). Null for a configuration that is not the client of a party.
     /// </summary>

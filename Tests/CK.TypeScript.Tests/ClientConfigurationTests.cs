@@ -65,7 +65,7 @@ public class ClientConfigurationTests
     }
 
     // The path of the "TypeScript" section of a client of the root party in the host's configuration.
-    static string SectionOf( string client ) => $"CK-AppIdentity:Local:PartyClient:{client}:TypeScript";
+    static string SectionOf( string client ) => $"AppIdentity:Local:PartyClient:{client}:TypeScript";
 
     [Test]
     public async Task the_engine_burns_the_ProjectPath_of_the_clients_and_writes_the_client_applications_Async()
