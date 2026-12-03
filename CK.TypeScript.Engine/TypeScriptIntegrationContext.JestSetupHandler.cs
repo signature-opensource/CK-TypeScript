@@ -321,6 +321,8 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
             {
                 using var f = File.Create( jestConfigFilePath );
                 using var text = new StreamWriter( f );
+                // The file is usually committed: the written lines take its line endings, not the ones of the machine.
+                text.NewLine = content.Contains( "\r\n" ) ? "\r\n" : "\n";
                 text.Write( head );
                 WriteReplacement( envFirst, serverAdress, environmentVariables, f, text );
                 text.Write( middle );

@@ -130,4 +130,53 @@ public class JestSetupHandlerTests
         Handler.Write( file, Template( LF ) );
         File.ReadAllText( file ).ShouldBe( Template( CRLF ), StringComparer.Ordinal );
     }
+
+    [TestCase( CRLF )]
+    [TestCase( LF )]
+    public void a_test_run_gives_back_the_bytes_of_the_tracked_file( string newLine )
+    {
+        var file = NewFile();
+        File.WriteAllText( file, Comma( newLine ) );
+        var bytes = File.ReadAllBytes( file );
+
+        // The engine: its template has the other newline.
+        Handler.Write( file, Template( Other( newLine ) ) );
+        // The test runner, before the tests.
+        var env = new Dictionary<string, string> { { "A", "B" } };
+        TypeScriptIntegrationContext.JestSetupHandler.PrepareJestRun( TestHelper.Monitor, file.RemoveLastPart(), out var afterRun, "http://[::1]:55235", env ).ShouldBeTrue();
+        var running = File.ReadAllText( file );
+        running.ShouldContain( "\"A\":\"B\"" );
+        running.ShouldContain( "url: 'http://[::1]:55235'," );
+        running.ShouldBe( running.ReplaceLineEndings( newLine ), StringComparer.Ordinal, "Only the newline of the file." );
+        // The test runner, after the tests.
+        afterRun!( TestHelper.Monitor );
+        File.ReadAllBytes( file ).ShouldBe( bytes );
+    }
+
+    [TestCase( CRLF )]
+    [TestCase( LF )] // Review focus 3.
+    public void the_runner_keeps_the_newline_of_a_file_without_its_first_line( string newLine )
+    {
+        var file = NewFile();
+        File.WriteAllText( file, Comma( newLine ).Replace( "//-AllowAutoUpdate" + newLine, "" ) );
+        var bytes = File.ReadAllBytes( file );
+        TypeScriptIntegrationContext.JestSetupHandler.PrepareJestRun( TestHelper.Monitor, file.RemoveLastPart(), out var afterRun ).ShouldBeTrue();
+        afterRun!( TestHelper.Monitor );
+        File.ReadAllBytes( file ).ShouldBe( bytes );
+    }
+
+    [TestCase( CRLF )]
+    [TestCase( LF )] // Review focus 5.
+    public void a_run_that_never_ended_is_repaired_by_the_next_one( string newLine )
+    {
+        var file = NewFile();
+        File.WriteAllText( file, Comma( newLine ) );
+        var bytes = File.ReadAllBytes( file );
+        TypeScriptIntegrationContext.JestSetupHandler.PrepareJestRun( TestHelper.Monitor, file.RemoveLastPart(), out _, "http://[::1]:55235" ).ShouldBeTrue();
+
+        Handler.Write( file, Template( Other( newLine ) ) );
+        TypeScriptIntegrationContext.JestSetupHandler.PrepareJestRun( TestHelper.Monitor, file.RemoveLastPart(), out var afterRun ).ShouldBeTrue();
+        afterRun!( TestHelper.Monitor );
+        File.ReadAllBytes( file ).ShouldBe( bytes );
+    }
 }
