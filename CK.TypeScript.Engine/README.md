@@ -42,8 +42,8 @@ its publication builds.
 
 When a "XXX.Builder" project has a `ckonf.json` (see CK.AppBuilder), the
 [`TypeScriptAppBuilderContributor`](TypeScriptAppBuilderContributor.cs) configures this aspect from the clients that the
-parties declare with the "TypeScript" client feature (it requires the `AppIdentityAppBuilderContributor` of
-CK.AppIdentity.Engine):
+parties declare with the "TypeScript" client feature (it requires the `PartyClientAppBuilderContributor` of
+CK.AppIdentity.PartyClient.Engine):
 
 - a client that has the feature is a `TypeScriptBinPathAspectConfiguration` of its App: its name is the client name,
   its `ConfigurationPath` the path of its "TypeScript" section in the host's configuration;
@@ -52,7 +52,7 @@ CK.AppIdentity.Engine):
   `IntegrationMode`, `ActiveCultures`, `Barrels`..., and the TypeScript settings of its types (`Types`:
   `{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`). An unknown key is an error, and so is
   a value that the engine writes (`ProjectPath`, `Facts`). The contributor receives the model
-  (`AppIdentityAppBuilderContributor.DeclaredClient.GetCompileView`): it never reads the section;
+  (`PartyClientAppBuilderContributor.DeclaredClient.GetCompileView`): it never reads the section;
 - the `Types` and `ExcludedTypes` of the client are its type set (type names);
 - the client is handled (`DeclaredClient.SetHandled( "TypeScript" )`): a client has one build feature;
 - the presence of a client gives the `TypeScriptAspectConfiguration`;
@@ -209,3 +209,5 @@ processes are serialized by a machine-wide lock on the Yarn root (`TypeScriptInt
   [CK.TypeScript.Transform](https://github.com/signature-opensource/CK-Transform/blob/stable/CK.TypeScript.Transform/README.md)
   for the transformer languages.
 - CK.Poco.Exc.Json.Engine for the Poco types and their Json serialization.
+- [CK.AppIdentity.PartyClient.Engine](https://github.com/signature-opensource/CK-AppIdentity/blob/stable/CK.AppIdentity.PartyClient.Engine/README.md)
+  for the clients declared by the parties.

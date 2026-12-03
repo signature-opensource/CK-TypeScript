@@ -13,7 +13,7 @@ public class TypeScriptAppBuilderContributorTests
 {
     public sealed class Configured { }
 
-    static (AppBuilderContext Context, AppIdentityAppBuilderContributor AppIdentity, bool Success) Contribute( string appJson )
+    static (AppBuilderContext Context, PartyClientAppBuilderContributor Clients, bool Success) Contribute( string appJson )
     {
         var engine = new EngineConfiguration();
         var section = ImmutableConfigurationSection.CreateFromJson( "ckonf:Apps", "Front", appJson );
@@ -21,15 +21,17 @@ public class TypeScriptAppBuilderContributorTests
         app.ConfigurableTypes = [typeof( TypeScriptClientFeature )];
         var context = new AppBuilderContext( engine, [app] );
         var appIdentity = new AppIdentityAppBuilderContributor();
+        var clients = new PartyClientAppBuilderContributor( appIdentity );
         var success = appIdentity.Contribute( TestHelper.Monitor, context );
-        success &= new TypeScriptAppBuilderContributor( appIdentity ).Contribute( TestHelper.Monitor, context );
-        return (context, appIdentity, success);
+        success &= clients.Contribute( TestHelper.Monitor, context );
+        success &= new TypeScriptAppBuilderContributor( clients ).Contribute( TestHelper.Monitor, context );
+        return (context, clients, success);
     }
 
     [Test]
     public void the_TypeScript_clients_configure_the_aspect()
     {
-        var (context, appIdentity, success) = Contribute( """
+        var (context, clients, success) = Contribute( """
             {
               "AppIdentity": {
                 "FullName": "Sample/$Front",
@@ -66,7 +68,7 @@ public class TypeScriptAppBuilderContributorTests
         all["MiniApp"].Types[typeof( Configured )].ShouldNotBeNull().TypeName.ShouldBe( "Renamed" );
 
         // The TypeScript clients are handled, not the "Native" one.
-        appIdentity.Clients.Where( c => c.IsHandled ).Select( c => c.Name ).ShouldBe( ["App", "MiniApp"], ignoreOrder: true );
+        clients.Clients.Where( c => c.IsHandled ).Select( c => c.Name ).ShouldBe( ["App", "MiniApp"], ignoreOrder: true );
         // The Compile values of the model are burnt (the AppIdentity contributor declares them), with the type set as
         // compile keys; not the run time keys of "Hosting".
         var app = context.Apps[0];

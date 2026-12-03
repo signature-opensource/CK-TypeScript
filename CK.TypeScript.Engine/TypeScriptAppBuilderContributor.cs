@@ -15,7 +15,7 @@ namespace CK.Setup;
 /// <see cref="TypeScriptBinPathAspectConfiguration"/> of its App, named after the client.
 /// <list type="bullet">
 ///   <item>The App builder reads the Compile view of its model (<see cref="TypeScriptClientConfiguration"/>, see
-///   <see cref="AppIdentityAppBuilderContributor.DeclaredClient.GetCompileView{TModel}(string)"/>): this contributor
+///   <see cref="PartyClientAppBuilderContributor.DeclaredClient.GetCompileView{TModel}(string)"/>): this contributor
 ///   never reads the section. The values that the engine writes (<see cref="TypeScriptClientConfiguration.ProjectPath"/>,
 ///   <see cref="TypeScriptClientConfiguration.Facts"/>) can't be configured.</item>
 ///   <item>The "Types" and "ExcludedTypes" of the client are its type set: the TypeScript engine reads the computed set
@@ -26,7 +26,7 @@ namespace CK.Setup;
 ///   <item>The presence of a client gives the <see cref="TypeScriptAspectConfiguration"/>.</item>
 /// </list>
 /// A package that brings a TypeScript framework ("NgApp") completes the configuration of its clients (its web build:
-/// see <see cref="FindConfiguration(AppIdentityAppBuilderContributor.DeclaredClient)"/>).
+/// see <see cref="FindConfiguration(PartyClientAppBuilderContributor.DeclaredClient)"/>).
 /// </summary>
 public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
 {
@@ -35,15 +35,15 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
     /// </summary>
     public const string FeatureName = "TypeScript";
 
-    readonly AppIdentityAppBuilderContributor _appIdentity;
+    readonly PartyClientAppBuilderContributor _clients;
 
     /// <summary>
     /// Initializes a new contributor.
     /// </summary>
-    /// <param name="appIdentity">The parties and their declared clients.</param>
-    public TypeScriptAppBuilderContributor( AppIdentityAppBuilderContributor appIdentity )
+    /// <param name="clients">The declared clients of the parties.</param>
+    public TypeScriptAppBuilderContributor( PartyClientAppBuilderContributor clients )
     {
-        _appIdentity = appIdentity;
+        _clients = clients;
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
     /// </summary>
     /// <param name="client">The client.</param>
     /// <returns>The configuration or null when the client has no "TypeScript" feature.</returns>
-    public TypeScriptBinPathAspectConfiguration? FindConfiguration( AppIdentityAppBuilderContributor.DeclaredClient client )
+    public TypeScriptBinPathAspectConfiguration? FindConfiguration( PartyClientAppBuilderContributor.DeclaredClient client )
     {
         return client.App.BinPathConfiguration.FindAspect<TypeScriptBinPathAspectConfiguration>()?
                      .AllConfigurations
@@ -64,7 +64,7 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
     {
         bool success = true;
         // A feature turned off ("TypeScript": false) is not there.
-        foreach( var app in _appIdentity.Clients.Where( c => c.Features.TryGetValue( FeatureName, out var f ) && !string.Equals( f.Value, "false", StringComparison.OrdinalIgnoreCase ) )
+        foreach( var app in _clients.Clients.Where( c => c.Features.TryGetValue( FeatureName, out var f ) && !string.Equals( f.Value, "false", StringComparison.OrdinalIgnoreCase ) )
                                                 .GroupBy( c => c.App ) )
         {
             var multiple = new XElement( EngineConfiguration.xMultiple );
@@ -104,7 +104,7 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
     public bool OnContributed( IActivityMonitor monitor, AppBuilderContext context ) => true;
 
     // The XML that a "CKSetup.xml" gives to the aspect, from the Compile view of the client's feature.
-    XElement? ToXml( IActivityMonitor monitor, AppIdentityAppBuilderContributor.DeclaredClient c )
+    XElement? ToXml( IActivityMonitor monitor, PartyClientAppBuilderContributor.DeclaredClient c )
     {
         var section = c.Features[FeatureName];
         // What the engine writes can't be configured.
