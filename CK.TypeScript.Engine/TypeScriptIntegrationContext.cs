@@ -541,11 +541,12 @@ public sealed partial class TypeScriptIntegrationContext
     /// </summary>
     static void WritePackageJson( NormalizedPath path, string text )
     {
-        if( File.Exists( path ) && Normalize( File.ReadAllText( path ) ) == Normalize( text ) ) return;
+        if( File.Exists( path ) && NormalizeNewLines( File.ReadAllText( path ) ) == NormalizeNewLines( text ) ) return;
         File.WriteAllText( path, text.EndsWith( '\n' ) ? text : text + Environment.NewLine );
-
-        static string Normalize( string s ) => s.ReplaceLineEndings( "\n" ).TrimEnd( '\n' );
     }
+
+    // Two texts have the same content when they only differ by their line endings or by a final newline.
+    static string NormalizeNewLines( string s ) => s.ReplaceLineEndings( "\n" ).TrimEnd( '\n' );
 
     static void WriteYarnRc( IActivityMonitor monitor, NormalizedPath yarnRcPath, string? current, string? newOne )
     {
