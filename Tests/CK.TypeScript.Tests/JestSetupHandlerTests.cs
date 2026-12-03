@@ -179,4 +179,19 @@ public class JestSetupHandlerTests
         afterRun!( TestHelper.Monitor );
         File.ReadAllBytes( file ).ShouldBe( bytes );
     }
+
+    [TestCase( CRLF )]
+    [TestCase( LF )] // Review focus 1, for a file that the engine rewrites.
+    public void a_rewritten_file_keeps_its_final_newline( string newLine )
+    {
+        var file = NewFile();
+        File.WriteAllText( file, Comma( newLine ) + newLine );
+        var bytes = File.ReadAllBytes( file );
+
+        Handler.Write( file, Template( Other( newLine ) ) );
+        File.ReadAllText( file ).ShouldBe( Template( newLine ) + newLine, StringComparer.Ordinal );
+        TypeScriptIntegrationContext.JestSetupHandler.PrepareJestRun( TestHelper.Monitor, file.RemoveLastPart(), out var afterRun ).ShouldBeTrue();
+        afterRun!( TestHelper.Monitor );
+        File.ReadAllBytes( file ).ShouldBe( bytes );
+    }
 }
