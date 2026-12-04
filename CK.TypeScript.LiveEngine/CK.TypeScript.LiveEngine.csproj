@@ -6,8 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CSemVer" Version="13.0.0" />
-    <PackageReference Include="CK.ResourceSpace.Assets" Version="36.0.2-0.uc.5" />
-    <PackageReference Include="CK.ResourceSpace.Globalization" Version="36.0.2-0.uc.5" />
+    <PackageReference Include="CK.ResourceSpace.Assets" Version="36.0.2-0.uc-linux.0.ci.139" />
+    <PackageReference Include="CK.ResourceSpace.Globalization" Version="36.0.2-0.uc-linux.0.ci.139" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CK.ResourceSpace.Transformable\CK.ResourceSpace.Transformable.csproj" />
