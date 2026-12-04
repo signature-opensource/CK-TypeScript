@@ -14,7 +14,7 @@
     <!-- The engine handlers (TypeScriptClientsAttributeImpl). -->
     <PackageReference Include="CK.Engine" Version="37.0.0-0.uc-linux.0.ci.145" />
     <!-- CK.TypeScript references CK.AppIdentity.PartyClient: its engine references the engine of CK.AppIdentity. -->
-    <PackageReference Include="CK.AppIdentity.PartyClient.Engine" Version="4.0.0-0.uc-linux.0.ci.16" />
+    <PackageReference Include="CK.AppIdentity.PartyClient.Engine" Version="4.0.0-0.uc-linux.0.ci.17" />
       
     <PackageReference Include="CK.Html.Transform" Version="4.0.0-0.uc-linux.0.ci.7" />
     <PackageReference Include="CK.Less.Transform" Version="4.0.0-0.uc-linux.0.ci.7" />
