@@ -9,6 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CK.BinarySerialization.Sliced" Version="16.0.0-0.uc.2" />
-    <PackageReference Include="CK.ResourceSpace" Version="36.0.2-0.ucc.0.ci.145" />
+    <PackageReference Include="CK.ResourceSpace" Version="36.0.2-0.ucc.0.ci.147" />
   </ItemGroup>
 </Project>
