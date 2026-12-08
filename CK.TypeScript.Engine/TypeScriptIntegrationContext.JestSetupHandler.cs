@@ -136,6 +136,8 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
 
         /// <summary>
         /// Reusable detection of the first line "-AllowAutoUpdate" and content change.
+        /// The line endings and a final newline are ignored: the file is usually committed, its line endings
+        /// are the ones of its checkout, not the ones of the <paramref name="content"/>.
         /// </summary>
         /// <param name="monitor">The monitor to use.</param>
         /// <param name="filePath">The file path.</param>
@@ -155,7 +157,7 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
                     monitor.Info( $"File '{filePath.LastPart}' exists and doesn't start with '-AllowAutoUpdate'. Skipping any updates." );
                     return false;
                 }
-                if( content == current )
+                if( NormalizeNewLines( content ) == NormalizeNewLines( current ) )
                 {
                     monitor.Trace( $"File '{filePath.LastPart}' exists and is up to date." );
                     return false;
@@ -170,12 +172,39 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
         }
 
         /// <summary>
+        /// Writes the <paramref name="content"/> unless <see cref="ShouldWriteAllowAutoUpdateFile(IActivityMonitor, NormalizedPath, string)"/>
+        /// refuses it. An existing file keeps its line endings (it is usually committed: they are the ones of its
+        /// checkout; a file that mixes them gets "\r\n") and its final newline when it has one, a new file gets
+        /// <see cref="Environment.NewLine"/>.
+        /// </summary>
+        /// <param name="monitor">The monitor to use.</param>
+        /// <param name="filePath">The file path.</param>
+        /// <param name="content">The content to write. Its own line endings don't matter.</param>
+        protected static void WriteAllowAutoUpdateFile( IActivityMonitor monitor, NormalizedPath filePath, string content )
+        {
+            if( !ShouldWriteAllowAutoUpdateFile( monitor, filePath, content ) ) return;
+            if( File.Exists( filePath ) )
+            {
+                var current = File.ReadAllText( filePath );
+                var newLine = current.Contains( "\r\n" ) ? "\r\n" : "\n";
+                content = content.ReplaceLineEndings( newLine );
+                if( current.EndsWith( '\n' ) && !content.EndsWith( '\n' ) ) content += newLine;
+            }
+            else
+            {
+                content = content.ReplaceLineEndings( Environment.NewLine );
+            }
+            File.WriteAllText( filePath, content );
+        }
+
+        /// <summary>
         /// Updates the <see cref="JestConfigFileName"/>.
         /// The "setupFilesAfterEnv" must contain the <see cref="JestSetupTSFileName"/> and globals definition
         /// with CKTypeScriptEnv and its marker comments.
         /// <para>
         /// This file can be "locked" by removing the first line "-AllowAutoUpdate".
-        /// <see cref="ShouldWriteAllowAutoUpdateFile(IActivityMonitor, NormalizedPath, string)"/> takes care of this and can be reused.
+        /// <see cref="WriteAllowAutoUpdateFile(IActivityMonitor, NormalizedPath, string)"/> takes care of this (and of the
+        /// line endings of an existing file): an override must write the file through it.
         /// </para>
         /// </summary>
         /// <param name="monitor">The monitor to use.</param>
@@ -229,10 +258,7 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
                     setupFilesAfterEnv: ['<rootDir>/{{JestSetupTSFileName}}']
                 };
                 """;
-            if( ShouldWriteAllowAutoUpdateFile( monitor, JestConfigFilePath, content ) )
-            {
-                File.WriteAllText( JestConfigFilePath, content );
-            }
+            WriteAllowAutoUpdateFile( monitor, JestConfigFilePath, content );
             return true;
         }
 
@@ -240,7 +266,8 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
         /// Writes the <see cref="JestSetupTSFileName"/>.
         /// <para>
         /// This file can be "locked" by removing the first line "-AllowAutoUpdate".
-        /// <see cref="ShouldWriteAllowAutoUpdateFile(IActivityMonitor, NormalizedPath, string)"/> takes care of this and can be reused.
+        /// <see cref="WriteAllowAutoUpdateFile(IActivityMonitor, NormalizedPath, string)"/> takes care of this (and of the
+        /// line endings of an existing file): an override must write the file through it.
         /// </para>
         /// </summary>
         /// <param name="monitor">The monitor to use.</param>
@@ -263,10 +290,7 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
                     globalThis.TextDecoder = TextDecoder;
                 }
                 """;
-            if( ShouldWriteAllowAutoUpdateFile( monitor, JestSetupTSFilePath, content ) )
-            {
-                File.WriteAllText( JestSetupTSFilePath, content );
-            }
+            WriteAllowAutoUpdateFile( monitor, JestSetupTSFilePath, content );
             return true;
         }
 
@@ -308,6 +332,8 @@ public sealed partial class TypeScriptIntegrationContext // JestSetup
             {
                 using var f = File.Create( jestConfigFilePath );
                 using var text = new StreamWriter( f );
+                // The file is usually committed: the written lines take its line endings, not the ones of the machine.
+                text.NewLine = content.Contains( "\r\n" ) ? "\r\n" : "\n";
                 text.Write( head );
                 WriteReplacement( envFirst, serverAdress, environmentVariables, f, text );
                 text.Write( middle );
