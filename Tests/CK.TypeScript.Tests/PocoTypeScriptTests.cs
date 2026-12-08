@@ -77,6 +77,38 @@ public class PocoTypeScriptTests
             .ShouldContain( "export class NotGeneratedByDefault" );
     }
 
+    [ExternalName( "ReservedNames" )]
+    public interface IReservedNames : IPoco
+    {
+        IDictionary<string, string> Arguments { get; }
+
+        string Default { get; set; }
+
+        int Power { get; set; }
+    }
+
+    [Test]
+    public async Task a_field_named_after_a_reserved_word_is_a_valid_constructor_parameter_Async()
+    {
+        var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IReservedNames ) );
+        engineConfig.FirstBinPath.Types.Add( typeof( IReservedNames ) );
+        await engineConfig.RunSuccessfullyAsync();
+
+        var ts = File.ReadAllText( targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/ReservedNames.ts" ) );
+        // The fields keep their names.
+        ts.ShouldContain( "public readonly arguments: Map<string,string>;" );
+        ts.ShouldContain( "public default: string;" );
+        // "arguments" and "default" can't be parameter names (a class is in strict mode): their parameters are suffixed.
+        ts.ShouldContain( "arguments_?: Map<string,string>" );
+        ts.ShouldContain( "this.arguments = arguments_ ?? " );
+        ts.ShouldContain( "default_?: string" );
+        ts.ShouldContain( "this.default = default_ ?? " );
+        ts.ShouldContain( "power?: number" );
+        ts.ShouldContain( "this.power = power ?? " );
+    }
+
     public interface IRecursive : IPoco
     {
         IList<IRecursive> Children { get; }

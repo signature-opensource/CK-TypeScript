@@ -649,11 +649,12 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
             f.WriteFieldDefinition( fieldDefinitionPart );
             fieldDefinitionPart.Append( ";" ).NewLine();
 
+            var parameterName = ToParameterName( f.TSField.FieldName );
             if( i != 0 ) ctorImplementationParametersPart.Append( "," );
             ctorImplementationParametersPart.NewLine()
-                .Append( f.TSField.FieldName ).Append( "?: " ).AppendTypeName( f.TSField.TSFieldType.NonNullable );
+                .Append( parameterName ).Append( "?: " ).AppendTypeName( f.TSField.TSFieldType.NonNullable );
 
-            ctorBodyPart.Append( "this." ).Append( f.TSField.FieldName ).Append( " = " ).Append( f.TSField.FieldName );
+            ctorBodyPart.Append( "this." ).Append( f.TSField.FieldName ).Append( " = " ).Append( parameterName );
             if( f.TSField.HasNonNullDefault )
             {
                 ctorBodyPart.Append( " ?? " );
@@ -664,6 +665,20 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
         ctorParametersPart.Append( ctorImplementationParametersPart.ToString() );
         return true;
     }
+
+    // The words that can't be the name of a parameter in strict mode (the code of a class): the reserved words of
+    // JavaScript and TypeScript, "arguments" and "eval". A field can have these names, its constructor parameter can't.
+    static readonly HashSet<string> _reservedParameterNames = new( StringComparer.Ordinal )
+    {
+        "arguments", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete",
+        "do", "else", "enum", "eval", "export", "extends", "false", "finally", "for", "function", "if", "implements",
+        "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public",
+        "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
+        "yield"
+    };
+
+    // The name of the constructor parameter of a field: a reserved name is suffixed by "_".
+    static string ToParameterName( string fieldName ) => _reservedParameterNames.Contains( fieldName ) ? fieldName + "_" : fieldName;
 
     void WriteInterfacesAndBrand( IActivityMonitor monitor,
                                   ITSCodePart interfaces,
