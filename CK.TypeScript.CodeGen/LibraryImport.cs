@@ -17,6 +17,7 @@ public sealed class LibraryImport
     readonly PackageDependency _packageDependency;
     IReadOnlyCollection<LibraryImport> _impliedDependencies;
     bool _isUsed;
+    bool _esmInJsFiles;
 
     internal LibraryImport( PackageDependency dependency,
                             IReadOnlyCollection<LibraryImport> impliedDependencies )
@@ -77,6 +78,17 @@ public sealed class LibraryImport
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Gets or sets whether the library is made of ES modules in ".js" files (its package.json has <c>"type": "module"</c>
+    /// and no CommonJS entry point): the tools that judge a file by its extension (Jest) must be told. This is a fact of
+    /// the package: once set to true by any registrant, it never transitions back to false.
+    /// </summary>
+    public bool EsmInJsFiles
+    {
+        get => _esmInJsFiles;
+        set => _esmInJsFiles |= value;
     }
 
     internal PackageDependency PackageDependency => _packageDependency;

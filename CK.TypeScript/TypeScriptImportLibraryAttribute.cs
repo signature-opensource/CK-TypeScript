@@ -51,4 +51,14 @@ public sealed class TypeScriptImportLibraryAttribute : ContextBoundDelegationAtt
     /// of the packgage.json the dependency should appear.
     /// </summary>
     public DependencyKind DependencyKind { get; }
+
+    /// <summary>
+    /// Gets or sets whether the library is made of ES modules in ".js" files (its package.json has <c>"type": "module"</c>
+    /// and no CommonJS entry point, as the <c>marked</c> library). Defaults to false.
+    /// <para>
+    /// The tools that judge a file by its extension don't see it: Jest, that runs CommonJS, converts the ".mjs" files of
+    /// the packages but loads their ".js" files as they are (the generated jest.config.js lets it convert this library).
+    /// </para>
+    /// </summary>
+    public bool EsmInJsFiles { get; set; }
 }

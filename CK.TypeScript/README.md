@@ -20,6 +20,9 @@ The [TypeScriptFileAttribute](TypeScriptFileAttribute.cs) can be used to declare
 are exported by a resource file.
 
 The [TypeScriptImportLibraryAttribute](TypeScriptImportLibraryAttribute.cs) is used to declare dependencies on npm packages.
+A library made of ES modules in `.js` files (`"type": "module"` and no CommonJS entry point, as `marked`) sets its
+`EsmInJsFiles`: the tools that judge a file by its extension must be told (the generated Jest configuration of an
+Angular application lets Jest convert it).
 
 Two attributes of a package fix the manifests of the libraries it brings, in the generated application:
 

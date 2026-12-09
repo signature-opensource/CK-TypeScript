@@ -1,6 +1,7 @@
 using CK.Core;
 using CK.TypeScript.CodeGen;
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -67,7 +68,13 @@ public sealed partial class TypeScriptContext // Save
                         """ );
                     _integrationContext.TargetPackageJson.Scripts.Remove( "ck-watch" );
                 }
-                success &= _integrationContext.Run( monitor, generatedDependencies, yarnSettings );
+                // The used libraries whose ES modules are in ".js" files: the Jest setup must let Jest convert them.
+                var esmInJsFiles = _tsRoot.LibraryManager.LibraryImports.Values
+                                        .Where( l => l.IsUsed && l.EsmInJsFiles )
+                                        .Select( l => l.Name )
+                                        .Order( StringComparer.Ordinal )
+                                        .ToImmutableArray();
+                success &= _integrationContext.Run( monitor, generatedDependencies, yarnSettings, esmInJsFiles );
             }
         }
         return success;

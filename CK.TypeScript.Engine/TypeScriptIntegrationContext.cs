@@ -45,6 +45,8 @@ public sealed partial class TypeScriptIntegrationContext
     string _lastInstalledTargetPackageJsonContent;
     // The Yarn settings declared by the packages. Set by Run.
     YarnSettings? _yarnSettings;
+    // The used libraries made of ES modules in ".js" files. Set by Run.
+    ImmutableArray<string> _esmInJsFilesLibraries = ImmutableArray<string>.Empty;
 
     TypeScriptIntegrationContext( TypeScriptBinPathAspectConfiguration configuration,
                                   PackageJsonFile targetPackageJson,
@@ -71,6 +73,13 @@ public sealed partial class TypeScriptIntegrationContext
             _jestSetup = new JestSetupHandler( this );
         }
     }
+
+    /// <summary>
+    /// Gets the names of the used libraries that are made of ES modules in ".js" files (<c>EsmInJsFiles</c> of
+    /// <c>[TypeScriptImportLibrary]</c>), ordered. The tools that judge a file by its extension must be told: the
+    /// <see cref="JestSetupHandler"/> lets Jest convert them. Empty until the integration runs.
+    /// </summary>
+    public ImmutableArray<string> EsmInJsFilesLibraries => _esmInJsFilesLibraries;
 
     /// <summary>
     /// Gets the TypeScript configuration for the current BinPath.
@@ -668,9 +677,13 @@ public sealed partial class TypeScriptIntegrationContext
     }
 
 
-    internal bool Run( IActivityMonitor monitor, DependencyCollection generatedDependencies, YarnSettings yarnSettings )
+    internal bool Run( IActivityMonitor monitor,
+                       DependencyCollection generatedDependencies,
+                       YarnSettings yarnSettings,
+                       ImmutableArray<string> esmInJsFilesLibraries )
     {
         _yarnSettings = yarnSettings;
+        _esmInJsFilesLibraries = esmInJsFilesLibraries;
         // Setup the target project dependencies according to the integration mode.
         using( monitor.OpenInfo( $"Updating target package.json dependencies from code generated ones." ) )
         {

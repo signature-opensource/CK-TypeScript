@@ -39,6 +39,7 @@ public sealed class TypeScriptImportLibraryAttributeImpl : ITSCodeGeneratorFacto
                                                                definitionSource: _target.ToCSharpName() );
         if( lib == null ) return false;
         lib.IsUsed = true;
+        lib.EsmInJsFiles = _attr.EsmInJsFiles;
         return true;
     }
 
