@@ -11,7 +11,6 @@
     <Project Path="Tests/CK.ResourceSpace.Globalization.Tests/CK.ResourceSpace.Globalization.Tests.csproj" />
     <Project Path="Tests/CK.TypeScript.Tests/CK.TypeScript.Tests.csproj" />
   </Folder>
-  <Folder Name="/Tests/BuildMode/" />
   <Folder Name="/Tests/BuildMode/CK-ObservableDomain/">
     <Project Path="Tests/BuildMode/CK-ObservableDomain/CK.TS.ObservableDomain.Tests/CK.TS.ObservableDomain.Tests.csproj" />
     <Project Path="Tests/BuildMode/CK-ObservableDomain/CK.TS.ObservableDomain/CK.TS.ObservableDomain.csproj" />
@@ -23,7 +22,6 @@
   <Project Path="CK.IO.Core/CK.IO.Core.csproj" />
   <Project Path="CK.ResourceSpace.Transformable/CK.ResourceSpace.Transformable.csproj" />
   <Project Path="CK.Testing.Engine.TypeScript/CK.Testing.Engine.TypeScript.csproj" />
-  <Project Path="CK.Testing.TypeScriptEngine/CK.Testing.TypeScriptEngine.csproj" />
   <Project Path="CK.TypeScript.CodeGen/CK.TypeScript.CodeGen.csproj" />
   <Project Path="CK.TypeScript.Engine/CK.TypeScript.Engine.csproj" />
   <Project Path="CK.TypeScript.LiveEngine/CK.TypeScript.LiveEngine.csproj" />
