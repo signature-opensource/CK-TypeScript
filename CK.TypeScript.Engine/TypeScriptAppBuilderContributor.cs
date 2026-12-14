@@ -10,7 +10,7 @@ using System.Xml.Linq;
 namespace CK.Setup;
 
 /// <summary>
-/// Configures the TypeScript aspect from the clients declared by the parties of the Apps ("ckonf.json") that have the
+/// Configures the TypeScript aspect from the clients declared by the parties of the Apps ("ckonf.jsonc") that have the
 /// "TypeScript" client feature (<see cref="TypeScriptClientFeature"/>): such a client is a
 /// <see cref="TypeScriptBinPathAspectConfiguration"/> of its App, named after the client.
 /// <list type="bullet">

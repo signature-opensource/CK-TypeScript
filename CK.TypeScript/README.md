@@ -86,7 +86,7 @@ the engine.
 A configuration is built by the BinPath, but it is a client of a party only when the party **declares** it in its
 configuration: `"AppIdentity": { "Local": { "PartyClient": { "App": { ... } } } }` (the "PartyClient" feature of
 [CK.AppIdentity.PartyClient](https://github.com/signature-opensource/CK-AppIdentity/blob/stable/CK.AppIdentity.PartyClient/README.md)).
-With the builder's `ckonf.json` (CK.AppBuilder), where the "AppIdentity" section of the party is in its App,
+With the builder's `ckonf.jsonc` (CK.AppBuilder), where the "AppIdentity" section of the party is in its App,
 this declaration is the source: a client is a bag of client features, and a
 client that has the **"TypeScript" client feature** ([`TypeScriptClientFeature`](TypeScriptClientFeature.cs)) configures
 this aspect (see [CK.TypeScript.Engine](../CK.TypeScript.Engine/README.md)). Its model,

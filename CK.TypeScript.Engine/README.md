@@ -38,9 +38,9 @@ with a `ConfigurationPath`): its `ProjectPath` and its `Facts` (the union of the
 TypeScript packages). It also writes the `"$StObjGen/Clients.props"` of the host: the client applications (`Kind`) that
 its publication builds.
 
-## The TypeScript clients declared by the parties ("ckonf.json")
+## The TypeScript clients declared by the parties ("ckonf.jsonc")
 
-When a "XXX.Builder" project has a `ckonf.json` (see CK.AppBuilder), the
+When a "XXX.Builder" project has a `ckonf.jsonc` (see CK.AppBuilder), the
 [`TypeScriptAppBuilderContributor`](TypeScriptAppBuilderContributor.cs) configures this aspect from the clients that the
 parties declare with the "TypeScript" client feature (it requires the `PartyClientAppBuilderContributor` of
 CK.AppIdentity.PartyClient.Engine):
