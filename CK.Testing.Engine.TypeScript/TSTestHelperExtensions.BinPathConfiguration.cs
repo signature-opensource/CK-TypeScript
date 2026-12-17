@@ -4,12 +4,16 @@ using CK.Setup;
 using CK.TypeScript;
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 
 namespace CK.Testing;
 
 public static partial class TSTestHelperExtensions
 {
+    // The BinPath of each "TypeScript" section that EnsureTypeScriptClient returns (EnsureCrisFrontier burns in its CompiledValues).
+    static readonly ConditionalWeakTable<JsonObject, BinPathConfiguration> _tsSections = new();
+
     /// <summary>
     /// The name of the client that <see cref="EnsureTypeScriptConfigurationAspect(BinPathConfiguration, NormalizedPath, Type[])"/>
     /// declares.
@@ -128,6 +132,7 @@ public static partial class TSTestHelperExtensions
         var client = Ensure( Ensure( Ensure( identity, "Local" ), PartyClientConfiguration.FeatureName ), clientName );
         var ts = new JsonObject();
         client[TypeScriptAppBuilderContributor.FeatureName] = ts;
+        _tsSections.AddOrUpdate( ts, binPath );
         if( tsTypes.Length > 0 )
         {
             ts[nameof( TypeScriptClientConfiguration.Types )] = new JsonArray( tsTypes.Select( t => (JsonNode?)new JsonObject { ["Name"] = t.GetWeakAssemblyQualifiedName() } ).ToArray() );
@@ -165,6 +170,11 @@ public static partial class TSTestHelperExtensions
     /// The Pocos (<see cref="IPoco"/>) listed without TypeScript settings by the "Types" of this section are removed: the
     /// frontier brings them (they would be useless).
     /// </para>
+    /// <para>
+    /// The frontier is a <c>[Compile]</c> value: it is also burnt in the <see cref="BinPathConfiguration.CompiledValues"/> of
+    /// the BinPath of the client, as the App builder does (the engine replaces it by the name of the filter of the client).
+    /// This section must be the one that <see cref="EnsureTypeScriptClient(BinPathConfiguration, string, Type[])"/> returned.
+    /// </para>
     /// </summary>
     /// <param name="typeScript">The "TypeScript" section of a client.</param>
     /// <param name="frontier">
@@ -176,7 +186,9 @@ public static partial class TSTestHelperExtensions
     {
         Throw.CheckNotNullArgument( typeScript );
         var client = typeScript.Parent as JsonObject;
-        Throw.CheckArgument( "This must be the \"TypeScript\" section of a client.", client != null );
+        Throw.CheckArgument( "This must be the \"TypeScript\" section that EnsureTypeScriptClient returned.",
+                             client != null && _tsSections.TryGetValue( typeScript, out _ ) );
+        _tsSections.TryGetValue( typeScript, out var binPath );
         client["Cris"] = new JsonObject
         {
             ["Frontier"] = frontier.Length switch
@@ -186,6 +198,16 @@ public static partial class TSTestHelperExtensions
                 _ => new JsonArray( frontier.Select( f => (JsonNode?)f ).ToArray() )
             }
         };
+        // The path of the frontier in the configuration of the App.
+        var path = $"AppIdentity:Local:{PartyClientConfiguration.FeatureName}:{client.GetPropertyName()}:Cris:Frontier";
+        var compiled = binPath!.CompiledValues;
+        foreach( var k in compiled.Keys.Where( k => k.Equals( path, StringComparison.OrdinalIgnoreCase )
+                                                    || k.StartsWith( path + ':', StringComparison.OrdinalIgnoreCase ) ).ToList() )
+        {
+            compiled.Remove( k );
+        }
+        if( frontier.Length <= 1 ) compiled[path] = frontier.Length == 0 ? "AllExchangeable" : frontier[0];
+        else for( int i = 0; i < frontier.Length; ++i ) compiled[$"{path}:{i}"] = frontier[i];
         if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is JsonArray types )
         {
             foreach( var alone in types.OfType<JsonObject>()
