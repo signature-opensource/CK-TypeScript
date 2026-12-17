@@ -407,7 +407,7 @@ public partial class CommandLikeTests
     public async Task declared_results_reach_the_generated_TypeScript_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
-        var tsTypes = new[] { typeof( IStringResultCommand ), typeof( INullableStringResultCommand ), typeof( INamedTupleResultCommand ), typeof( ITupleResultCommand ) };
+        var tsTypes = new[] { typeof( IStringResultCommand ), typeof( INullableStringResultCommand ), typeof( INamedTupleResultCommand ), typeof( INamedNullableTupleResultCommand ), typeof( ITupleResultCommand ) };
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
         engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
         engineConfig.FirstBinPath.Types.Add( tsTypes )
@@ -421,8 +421,10 @@ public partial class CommandLikeTests
         File.ReadAllText( p.Combine( "StringResultCommand.ts" ) ).ShouldContain( "export class StringResultCommand implements ICommand<string> {" );
         File.ReadAllText( p.Combine( "NullableStringResultCommand.ts" ) ).ShouldContain( "export class NullableStringResultCommand implements ICommand<string|undefined> {" );
         File.ReadAllText( p.Combine( "TupleResultCommand.ts" ) ).ShouldContain( "export class TupleResultCommand implements ICommand<[number, string]> {" );
-        // A record with names uses the object syntax.
-        File.ReadAllText( p.Combine( "NamedTupleResultCommand.ts" ) ).ShouldContain( "export class NamedTupleResultCommand implements ICommand<{a: number, b: string}> {" );
+        // A result travels with its runtime type, a value tuple without names (a TypeScript array): the arguments are
+        // written without their names, with their nullability.
+        File.ReadAllText( p.Combine( "NamedTupleResultCommand.ts" ) ).ShouldContain( "export class NamedTupleResultCommand implements ICommand<[number, string]> {" );
+        File.ReadAllText( p.Combine( "NamedNullableTupleResultCommand.ts" ) ).ShouldContain( "export class NamedNullableTupleResultCommand implements ICommand<[number, string?]> {" );
     }
 
     [Test]

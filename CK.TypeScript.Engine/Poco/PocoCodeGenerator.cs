@@ -731,17 +731,20 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
 
     // The generic arguments of a generic abstract Poco as the Poco being written declares them; the shared ones when
     // the instance isn't one of its generalizations (a generator may change the implemented interfaces).
+    // They are written as their regular type (no tuple names, same nullability): a command's result travels with its
+    // runtime type, a value tuple without names that the client reads as an array.
     static IEnumerable<IPocoType> DeclaredArguments( IPocoType declarer, IAbstractPocoType a )
     {
         var instance = a.NonNullable;
         for( int i = 0; i < a.GenericArguments.Count; ++i )
         {
-            yield return declarer switch
+            var arg = declarer switch
             {
                 IPrimaryPocoType p when p.NonNullable.AllAbstractTypes.Contains( instance ) => p.GetDeclaredGenericArgument( instance, i ),
                 IAbstractPocoType d when d.NonNullable.AllGeneralizations.Contains( instance ) => d.GetDeclaredGenericArgument( instance, i ),
                 _ => a.GenericArguments[i].Type
             };
+            yield return arg.RegularType ?? arg;
         }
     }
 

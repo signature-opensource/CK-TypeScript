@@ -19,6 +19,11 @@ public partial interface INullableStringResultCommand : ICommand<string?> { }
 public partial interface INamedTupleResultCommand : ICommand<(int A, string B)> { }
 
 /// <summary>
+/// Declares a value tuple result with named elements, one of them nullable.
+/// </summary>
+public partial interface INamedNullableTupleResultCommand : ICommand<(int A, string? B)> { }
+
+/// <summary>
 /// Declares a value tuple result without names.
 /// </summary>
 public partial interface ITupleResultCommand : ICommand<(int, string)> { }
