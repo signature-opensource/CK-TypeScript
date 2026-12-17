@@ -11,6 +11,6 @@ namespace CK.CrisLike;
 /// The <see cref="IUbiquitousValuesCollectCommand"/> sent to the endpoint returns these values.
 /// </para>
 /// </summary>
-public interface IUbiquitousValues : IPoco
+public partial interface IUbiquitousValues : IPoco
 {
 }

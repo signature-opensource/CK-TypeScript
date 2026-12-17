@@ -14,7 +14,7 @@ using static CK.Testing.MonitorTestHelper;
 
 namespace CK.TypeScript.Tests.Globbing
 {
-    public interface IGlobbedPoco : IPoco
+    public partial interface IGlobbedPoco : IPoco
     {
         int Power { get; set; }
     }

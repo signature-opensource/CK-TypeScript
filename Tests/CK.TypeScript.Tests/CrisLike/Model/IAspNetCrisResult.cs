@@ -15,7 +15,7 @@ namespace CK.CrisLike;
 /// </para>
 /// </summary>
 [ExternalName( "AspNetResult" )]
-public interface IAspNetCrisResult : IPoco
+public partial interface IAspNetCrisResult : IPoco
 {
     /// <summary>
     /// Gets or sets the error or result object (if any).

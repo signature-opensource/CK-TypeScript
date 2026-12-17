@@ -8,7 +8,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Concrete command where <see cref="ICommandAbs"/> works with an anonymous record.
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface IAnonymousRecordCommand : ICommand, ICommandAbs
+public partial interface IAnonymousRecordCommand : ICommand, ICommandAbs
 {
     /// <summary>
     /// Gets an anonymous record key with field names. In TS it is {value: number, id: Guid}.

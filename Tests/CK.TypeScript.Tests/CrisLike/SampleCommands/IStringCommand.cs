@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Concrete command where <see cref="ICommandAbs"/> works with strings.
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface IStringCommand : ICommand, ICommandAbs
+public partial interface IStringCommand : ICommand, ICommandAbs
 {
     /// <summary>
     /// Gets or sets the string key.

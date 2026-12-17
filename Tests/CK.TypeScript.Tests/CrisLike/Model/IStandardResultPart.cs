@@ -8,7 +8,7 @@ namespace CK.CrisLike;
 /// Defines a standard result part with a <see cref="Success"/> flag and <see cref="UserMessage"/>.
 /// </summary>
 [CKTypeDefiner]
-public interface IStandardResultPart : IPoco
+public partial interface IStandardResultPart : IPoco
 {
     /// <summary>
     /// Gets or sets whether the command succeeded or failed.

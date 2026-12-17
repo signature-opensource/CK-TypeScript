@@ -6,14 +6,14 @@ namespace CK.CrisLike;
 /// We cannot use ICommand and ICommand&lt;Result&gt; in TypeScript, generic name is unique (no cardinality).
 /// On the TypeScript side it must be ICommand&lt;TResult = void&gt;.
 /// </summary>
-public interface ICommand : IAbstractCommand
+public partial interface ICommand : IAbstractCommand
 {
 }
 
 /// <summary>
 /// Mapped to the same ICommand&lt;TResult = void&gt; as <see cref="ICommand"/>.
 /// </summary>
-public interface ICommand<out TResult> : IAbstractCommand
+public partial interface ICommand<out TResult> : IAbstractCommand
 {
     /// <summary>
     /// Trick to retrieve the nullability information of the generic parameter.

@@ -14,10 +14,10 @@ namespace CK.TypeScript.Tests;
 
 
 [TestFixture]
-public class PocoTypeScriptTests
+public partial class PocoTypeScriptTests
 {
     [ExternalName( "NotGeneratedByDefault" )]
-    public interface INotGeneratedByDefault : IPoco
+    public partial interface INotGeneratedByDefault : IPoco
     {
         int Power { get; set; }
     }
@@ -27,7 +27,7 @@ public class PocoTypeScriptTests
     /// Using the [TypeScript] attribute declares the type.
     /// </summary>
     [TypeScriptType]
-    public interface IGeneratedByDefault : IPoco
+    public partial interface IGeneratedByDefault : IPoco
     {
         INotGeneratedByDefault Some { get; set; }
     }
@@ -78,7 +78,7 @@ public class PocoTypeScriptTests
     }
 
     [ExternalName( "ReservedNames" )]
-    public interface IReservedNames : IPoco
+    public partial interface IReservedNames : IPoco
     {
         IDictionary<string, string> Arguments { get; }
 
@@ -109,7 +109,7 @@ public class PocoTypeScriptTests
         ts.ShouldContain( "this.power = power ?? " );
     }
 
-    public interface IRecursive : IPoco
+    public partial interface IRecursive : IPoco
     {
         IList<IRecursive> Children { get; }
     }

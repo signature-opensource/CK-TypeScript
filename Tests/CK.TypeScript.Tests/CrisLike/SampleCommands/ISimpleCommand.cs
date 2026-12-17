@@ -6,7 +6,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Simple command.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface ISimpleCommand : ICommand
+public partial interface ISimpleCommand : ICommand
 {
     /// <summary>
     /// Gets or sets the action.

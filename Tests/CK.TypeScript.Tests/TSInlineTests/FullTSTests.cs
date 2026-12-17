@@ -16,9 +16,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TypeScript.Tests.TSTests;
 
 [TestFixture]
-public class FullTSTests
+public partial class FullTSTests
 {
-    public interface IWithDefaults : IPoco
+    public partial interface IWithDefaults : IPoco
     {
         /// <summary>
         /// Gets or sets a nullable int.
@@ -46,7 +46,7 @@ public class FullTSTests
     /// <summary>
     /// Demonstrates the read only properties support.
     /// </summary>
-    public interface IWithReadOnly : IPoco
+    public partial interface IWithReadOnly : IPoco
     {
         /// <summary>
         /// Gets or sets the required target path.
@@ -82,7 +82,7 @@ public class FullTSTests
 
     public record struct RecordData( DateTime Time, List<string> Names );
 
-    public interface IWithTyped : IPoco
+    public partial interface IWithTyped : IPoco
     {
         IList<RecordData> TypedList { get; }
         IDictionary<string, IWithDefaults> TypedDic1 { get; }
@@ -114,22 +114,22 @@ public class FullTSTests
         runner.Run();
     }
 
-    public interface IWithDecimalCommand : ICommand
+    public partial interface IWithDecimalCommand : ICommand
     {
         decimal Value { get; set; }
     }
 
-    public interface IWithULongCommand : ICommand
+    public partial interface IWithULongCommand : ICommand
     {
         ulong Value { get; set; }
     }
 
-    public interface IWithBigIntegerCommand : ICommand
+    public partial interface IWithBigIntegerCommand : ICommand
     {
         BigInteger Value { get; set; }
     }
 
-    public interface ITestSerializationCommand : ICommand
+    public partial interface ITestSerializationCommand : ICommand
     {
         string String { get; set; }
         int Int32 { get; set; }

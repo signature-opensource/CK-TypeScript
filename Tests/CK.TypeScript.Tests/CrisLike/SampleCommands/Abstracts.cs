@@ -13,7 +13,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// </para>
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Abstract" )]
-public interface ICommandAbs : ICommandPart
+public partial interface ICommandAbs : ICommandPart
 {
     /// <summary>
     /// Gets an object key.
@@ -46,7 +46,7 @@ public interface ICommandAbs : ICommandPart
 /// </para>
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface ICommandAbsWithNullableKey : ICommandPart
+public partial interface ICommandAbsWithNullableKey : ICommandPart
 {
     /// <summary>
     /// Gets a nullable object key.
@@ -74,6 +74,6 @@ public interface ICommandAbsWithNullableKey : ICommandPart
 /// </summary>
 [CKTypeDefiner]
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface ICommandAbsWithResult : ICommandAbs, ICommand<object>
+public partial interface ICommandAbsWithResult : ICommandAbs, ICommand<object>
 {
 }

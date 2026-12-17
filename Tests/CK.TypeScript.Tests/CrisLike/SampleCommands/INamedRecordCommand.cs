@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Concrete command where <see cref="ICommandAbs"/> works with <see cref="NamedRecord"/>.
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface INamedRecordCommand : ICommand, ICommandAbs
+public partial interface INamedRecordCommand : ICommand, ICommandAbs
 {
     /// <summary>
     /// Gets the record.

@@ -13,7 +13,7 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TypeScript.Tests.CrisLike;
 
 [TestFixture]
-public class CommandLikeTests
+public partial class CommandLikeTests
 {
     /// <summary>
     /// Power level.
@@ -41,7 +41,7 @@ public class CommandLikeTests
     /// The command n°1 has a <see cref="Friend"/> command.
     /// </summary>
     [TypeScriptType( Folder = "TheFolder" )]
-    public interface ICommandOne : ICommand
+    public partial interface ICommandOne : ICommand
     {
         /// <summary>
         /// Gets or sets the name.
@@ -59,7 +59,7 @@ public class CommandLikeTests
         ICommandTwo Friend { get; }
     }
 
-    public interface ICommandTwo : ICommand
+    public partial interface ICommandTwo : ICommand
     {
         int Age { get; set; }
 
@@ -71,7 +71,7 @@ public class CommandLikeTests
     }
 
     [TypeScriptType( SameFileAs = typeof( ICommandOne ) )]
-    public interface ICommandThree : ICommand
+    public partial interface ICommandThree : ICommand
     {
         int NumberThree { get; set; }
 
@@ -88,7 +88,7 @@ public class CommandLikeTests
     /// <summary>
     /// This one tests the record comments.
     /// </summary>
-    public interface ICommandFour : ICommand
+    public partial interface ICommandFour : ICommand
     {
         /// <summary>
         /// Gets or sets a unique identifier.
@@ -344,11 +344,11 @@ public class CommandLikeTests
     }
 
 
-    public interface ISomeResult : IStandardResultPart
+    public partial interface ISomeResult : IStandardResultPart
     {
     }
 
-    public interface IWithStandardResultCommand : ICommand<ISomeResult>
+    public partial interface IWithStandardResultCommand : ICommand<ISomeResult>
     {
         int Value { get; set; }
     }

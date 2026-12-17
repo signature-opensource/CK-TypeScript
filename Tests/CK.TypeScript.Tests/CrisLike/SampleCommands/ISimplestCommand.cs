@@ -6,6 +6,6 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Simplest possible command: it is empty.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface ISimplestCommand : ICommand
+public partial interface ISimplestCommand : ICommand
 {
 }

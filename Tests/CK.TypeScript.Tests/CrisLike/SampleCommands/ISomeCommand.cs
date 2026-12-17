@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Some command requires a regular authentication level.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface ISomeCommand : ICommand, ICommandAuthNormal
+public partial interface ISomeCommand : ICommand, ICommandAuthNormal
 {
     /// <summary>
     /// Gets or sets the action identifier.
@@ -20,6 +20,6 @@ public interface ISomeCommand : ICommand, ICommandAuthNormal
 /// a integer.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface ISomeIsCriticalAndReturnsIntCommand : ISomeCommand, ICommand<int>, ICommandAuthCritical
+public partial interface ISomeIsCriticalAndReturnsIntCommand : ISomeCommand, ICommand<int>, ICommandAuthCritical
 {
 }

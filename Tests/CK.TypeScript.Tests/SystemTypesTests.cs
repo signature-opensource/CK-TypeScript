@@ -13,10 +13,10 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TypeScript.Tests;
 
 [TestFixture]
-public class SystemTypesTests
+public partial class SystemTypesTests
 {
     [TypeScriptType( Folder = "" )]
-    public interface IWithDateAndGuid : IPoco
+    public partial interface IWithDateAndGuid : IPoco
     {
         DateTime D { get; set; }
         DateTimeOffset DOffset { get; set; }
