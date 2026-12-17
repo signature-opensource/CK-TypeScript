@@ -9,6 +9,7 @@ using CK.Transform.Core;
 using CK.TypeScript.Transform;
 using CK.Html.Transform;
 using CK.Less.Transform;
+using CK.TypeCache;
 
 namespace CK.Setup;
 
@@ -247,6 +248,8 @@ public sealed partial class TypeScriptContext
     {
         var group = _target.App.Group;
         var resSpaceConfiguration = new ResSpaceConfiguration( group.TypeCache, _target.App.Contains );
+        // The compatibility rule of the TypeScript space: a reference to a resource group of another space is ignored.
+        resSpaceConfiguration.PackageResolver = new SpaceResolver( _initializer.Space );
         resSpaceConfiguration.AppResourcesLocalPath = _configuration.TargetProjectPath.AppendPart( "ck-gen-app" );
         resSpaceConfiguration.RevertOrderingNames = group.Configurations[0].Owner?.RevertOrderingNames ?? false;
         bool success = true;
@@ -476,5 +479,22 @@ public sealed partial class TypeScriptContext
             }
         }
         return success;
+    }
+
+    // The compatibility rule of the TypeScript space (see TypeScriptPackageSelection.Target.Space). The selection computed the
+    // closure of the packages with the same rule: a required package is registered.
+    sealed class SpaceResolver : IResPackageDescriptorResolver
+    {
+        readonly IReadOnlySet<ICachedType> _space;
+
+        public SpaceResolver( IReadOnlySet<ICachedType> space ) => _space = space;
+
+        public bool IsCompatible( ICachedType type ) => _space.Contains( type );
+
+        public bool ResolveRequired( IActivityMonitor monitor, IResPackageDescriptorRegistrar registrar, ResPackageDescriptor.Ref reference )
+        {
+            monitor.Error( $"The TypeScript package '{reference}' is required but it is not a selected TypeScript package." );
+            return false;
+        }
     }
 }

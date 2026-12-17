@@ -24,6 +24,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     readonly TypeScriptIntegrationContext? _integrationContext;
     readonly IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> _packages;
     readonly IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> _unselectedPackages;
+    readonly IReadOnlySet<ICachedType> _space;
     bool _closed;
 
     TypeScriptInitializer( TypeScriptGenContext target,
@@ -32,7 +33,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                            PocoSerializationLayer? serializationLayer,
                            TypeScriptIntegrationContext? integrationContext,
                            IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> packages,
-                           IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> unselectedPackages )
+                           IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> unselectedPackages,
+                           IReadOnlySet<ICachedType> space )
     {
         _target = target;
         _regTypes = regTypes;
@@ -42,6 +44,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         _integrationContext = integrationContext;
         _packages = packages;
         _unselectedPackages = unselectedPackages;
+        _space = space;
     }
 
     /// <summary>
@@ -75,6 +78,11 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     /// resource space, without their specific handling.
     /// </summary>
     public IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> UnselectedPackages => _unselectedPackages;
+
+    /// <summary>
+    /// Gets the TypeScript space of the App (see <see cref="TypeScriptPackageSelection.Target.Space"/>).
+    /// </summary>
+    internal IReadOnlySet<ICachedType> Space => _space;
 
     /// <summary>
     /// Gets the global TypeScript generators.
@@ -194,7 +202,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                serializationLayer,
                                                integrationContext,
                                                selection.Packages,
-                                               selection.UnselectedPackages );
+                                               selection.UnselectedPackages,
+                                               selection.Space );
             return i.InitializeGlobalGeneratorsAndPackages( monitor, globalFactories ) ? i : null;
         }
         return null;
@@ -475,7 +484,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                                        TypeScriptTargetConfiguration configuration,
                                                                        TypeSetConfiguration clientSet,
                                                                        IReadOnlySet<ICachedType> members,
-                                                                       IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> allPackages )
+                                                                       IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> allPackages,
+                                                                       IReadOnlySet<ICachedType> space )
     {
         bool success = true;
         var listed = new HashSet<Type>();
@@ -519,19 +529,45 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                     ? $"Selecting the TypeScript packages of the client '{configuration.Name}' from {listed.Count} listed packages (out of {candidates.Count} candidates)."
                                     : $"Selecting the TypeScript packages of the client '{configuration.Name}' from {roots.Count} non optional packages (out of {candidates.Count} candidates)." ) )
         {
+            // A reference to a resource group of another space (an option, a party component...) is ignored.
             var closure = ResPackageClosure.Compute( monitor,
                                                      typeCache,
                                                      candidates.Select( p => typeCache.Get( p.DecoratedType ) ),
-                                                     t => roots.Contains( t.Type ) );
+                                                     t => roots.Contains( t.Type ),
+                                                     isCompatible: space.Contains );
             if( closure == null ) return null;
             var packages = allPackages.Where( p => !p.HasResPackage || closure.Contains( typeCache.Get( p.DecoratedType ) ) ).ToList();
             var unselectedPackages = allPackages.Where( p => p.HasResPackage && !closure.Contains( typeCache.Get( p.DecoratedType ) ) ).ToList();
             monitor.CloseGroup( $"Selected {closure.Count} packages." );
-            return new TypeScriptPackageSelection.Target( packages, unselectedPackages );
+            return new TypeScriptPackageSelection.Target( packages, unselectedPackages, space );
         }
 
         // Same as the resource space: optional if a IOptionalResourceGroupAttribute says so.
         static bool IsOptional( ICachedType t ) => t.RawAttributes.OfType<IOptionalResourceGroupAttribute>().Any( a => a.IsOptional );
+    }
+
+    /// <summary>
+    /// Gets the TypeScript space of an App: its TypeScript packages and groups (the <paramref name="allPackages"/>) and the
+    /// abstractions that they implement (their single and multiple mapping keys), see
+    /// <see cref="TypeScriptPackageSelection.Target.Space"/>.
+    /// </summary>
+    internal static HashSet<ICachedType> GetSpace( IActivityMonitor monitor,
+                                                   GlobalTypeCache typeCache,
+                                                   IEnumerable<TypeScriptGroupOrPackageAttributeImpl> allPackages )
+    {
+        var space = new HashSet<ICachedType>();
+        foreach( var p in allPackages )
+        {
+            var t = typeCache.Get( p.DecoratedType );
+            space.Add( t );
+            // A mapping error is reported by the resource space.
+            if( t.TryGetMapping( monitor, out var mapping ) )
+            {
+                space.UnionWith( mapping.SingleKeys );
+                space.UnionWith( mapping.MultipleKeys );
+            }
+        }
+        return space;
     }
 
     /// <summary>

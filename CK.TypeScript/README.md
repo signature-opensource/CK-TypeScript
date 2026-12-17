@@ -125,6 +125,9 @@ packages and groups of its set:
 - The selected packages are the roots and the packages they reach through their required relations (`[Requires]`,
   `[Children]`, `[Package]`, etc., and the abstractions they reference: see the resource space's mappings). Only the
   relations declared by attributes are considered.
+- A relation to a resource group that is not a TypeScript package or group, or one of their abstractions, is ignored:
+  it belongs to another space (an option, a party component...). The same for an `[AlsoRegisterType]` (a type that is
+  not a resource group, like the service that handles an attribute of the package, is never a package).
 
 Only the selected packages are handled: their resources and transformers, and the types they register
 (`[RegisterTypeScriptType]`) that define the set of Poco types this client exchanges. The other packages are known by

@@ -162,11 +162,12 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     {
         var allPackages = TypeScriptInitializer.GetAllPackages( monitor, legacy.EngineMap.AllTypesAttributesCache.Values );
         if( allPackages == null ) return null;
+        var space = TypeScriptInitializer.GetSpace( monitor, app.Group.TypeCache, allPackages );
         var selection = new Dictionary<string, TypeScriptPackageSelection.Target>();
         bool success = true;
         foreach( var target in clients.Targets )
         {
-            var s = TypeScriptInitializer.SelectPackages( monitor, app.Group.TypeCache, target.Configuration, target.ClientSet, target.Members, allPackages );
+            var s = TypeScriptInitializer.SelectPackages( monitor, app.Group.TypeCache, target.Configuration, target.ClientSet, target.Members, allPackages, space );
             if( s == null ) success = false;
             else selection.Add( target.Configuration.Name, s );
         }

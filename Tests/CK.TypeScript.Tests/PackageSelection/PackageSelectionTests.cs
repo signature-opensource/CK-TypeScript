@@ -16,6 +16,7 @@ namespace CK.TypeScript.Tests.PackageSelection;
 public enum EnumA { A }
 public enum EnumB { B }
 public enum EnumC { C }
+public enum EnumD { D }
 
 [TypeScriptPackage]
 [RegisterTypeScriptType( typeof( EnumA ) )]
@@ -29,6 +30,16 @@ public sealed class PackageB : TypeScriptPackage { }
 [TypeScriptPackage]
 [RegisterTypeScriptType( typeof( EnumC ) )]
 public sealed class PackageC : TypeScriptPackage { }
+
+// A resource group that is not a TypeScript package: it belongs to another space (like an option or a party component).
+[EmbeddedResourceType]
+public sealed class OtherSpaceGroup : IResourcePackage { }
+
+[TypeScriptPackage]
+[RegisterTypeScriptType( typeof( EnumD ) )]
+[Requires<OtherSpaceGroup>]
+[AlsoRegisterType<OtherSpaceGroup>]
+public sealed class PackageD : TypeScriptPackage { }
 
 // Its library has an invalid version: registering it is an error.
 [TypeScriptPackage]
@@ -83,6 +94,19 @@ public class PackageSelectionTests
         await engineConfig.RunSuccessfullyAsync();
 
         GeneratedEnums( targetProjectPath ).ShouldBe( ["EnumA", "EnumB"] );
+    }
+
+    [Test]
+    public async Task a_resource_group_of_another_space_is_ignored_Async()
+    {
+        // PackageD requires and also registers OtherSpaceGroup, that is not a TypeScript package: the TypeScript space
+        // ignores it (the selection and the resource space).
+        var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
+        var engineConfig = CreateConfiguration( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( PackageD ) );
+        await engineConfig.RunSuccessfullyAsync();
+
+        GeneratedEnums( targetProjectPath ).ShouldBe( ["EnumA", "EnumB", "EnumC", "EnumD"] );
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using CK.TypeCache;
 using CK.TypeScript.Engine;
 using System;
 using System.Collections.Generic;
@@ -23,8 +24,14 @@ public sealed class TypeScriptPackageSelection
     /// The packages that have resources and are not selected: they are registered as optional packages in the resource
     /// space (that drops them but knows their resources).
     /// </param>
+    /// <param name="Space">
+    /// The TypeScript space of the App: its TypeScript packages and groups and the abstractions that they implement. This is
+    /// the compatibility rule of the selection and of the resource space: a reference to another resource group (like an
+    /// option or a party component) concerns another space, it is ignored.
+    /// </param>
     public sealed record Target( IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> Packages,
-                                 IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> UnselectedPackages );
+                                 IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> UnselectedPackages,
+                                 IReadOnlySet<ICachedType> Space );
 
     internal TypeScriptPackageSelection( Dictionary<string, Target> targets )
     {
