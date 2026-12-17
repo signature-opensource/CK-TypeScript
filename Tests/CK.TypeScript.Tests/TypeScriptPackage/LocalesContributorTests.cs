@@ -16,7 +16,7 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TypeScript.Tests;
 
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
-public sealed class LocalesSampleAttribute : ContextBoundDelegationAttribute
+public sealed class LocalesSampleAttribute : ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>
 {
     public LocalesSampleAttribute()
         : base( "CK.TypeScript.Tests.LocalesSampleAttributeImpl, CK.TypeScript.Tests" )
@@ -24,18 +24,14 @@ public sealed class LocalesSampleAttribute : ContextBoundDelegationAttribute
     }
 }
 
-public sealed class LocalesSampleAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension
+[ReaDI]
+public sealed class LocalesSampleAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension<LocalesSampleAttribute>
 {
-    public LocalesSampleAttributeImpl( LocalesSampleAttribute attr, Type type )
-        : base( attr, type )
-    {
-    }
-
-    protected internal override bool OnResPackageAvailable( IActivityMonitor monitor,
-                                                            TypeScriptContext context,
-                                                            TypeScriptGroupOrPackageAttributeImpl tsPackage,
-                                                            ResSpaceData spaceData,
-                                                            ResPackage package )
+    protected override bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                   TypeScriptContext context,
+                                                   TypeScriptGroupOrPackageAttributeImpl tsPackage,
+                                                   ResSpaceData spaceData,
+                                                   ResPackage package )
     {
         context.AddLocalesContributor( package, new SampleContributor() );
         return true;

@@ -31,7 +31,7 @@ namespace CK.TypeScript;
 /// </para>
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
-public class TypeScriptGroupAttribute : ContextBoundDelegationAttribute, IEmbeddedResourceTypeAttribute
+public class TypeScriptGroupAttribute : EngineAttribute, ITypeScriptGroupOrPackageAttribute, IEmbeddedResourceTypeAttribute
 {
     /// <summary>
     /// Initializes a new <see cref="TypeScriptGroupAttribute"/>.

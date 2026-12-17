@@ -1,38 +1,23 @@
 using CK.Setup;
+using CK.TypeCache;
 using System;
 
 namespace CK.TypeScript.Engine;
 
 /// <summary>
-/// Implementation class of the <see cref="TypeScriptTypeAttribute"/>.
+/// Implementation class of the <see cref="TypeScriptTypeAttribute"/>: a declaration, not an engine handler.
 /// This is not a <see cref="ITSCodeGeneratorType"/>: it just captures the
 /// optional configuration of TypeScript code generation (<see cref="TypeScriptTypeAttribute.FileName"/>,
-/// <see cref="TypeScriptTypeAttribute.Folder"/>, etc.).
+/// <see cref="TypeScriptTypeAttribute.Folder"/>, etc.). The <see cref="TypeScriptInitializer"/> reads it from the type
+/// cache for the members of the type set of the client.
 /// </summary>
 /// <remarks>
 /// This class can be specialized, typically to implement a ITSCodeGeneratorType.
 /// </remarks>
-public class TypeScriptTypeAttributeImpl : ITSCodeGeneratorAutoDiscovery
+public class TypeScriptTypeAttributeImpl : EngineAttributeImpl<ICachedType, TypeScriptTypeAttribute>
 {
-    /// <summary>
-    /// Initializes a new <see cref="TypeScriptTypeAttributeImpl"/>.
-    /// </summary>
-    /// <param name="a">The attribute.</param>
-    /// <param name="type">The decorated type.</param>
-    public TypeScriptTypeAttributeImpl( TypeScriptTypeAttribute a, Type type )
-    {
-        Attribute = a;
-        Type = type;
-    }
-
     /// <summary>
     /// Gets the decorated type.
     /// </summary>
-    public Type Type { get; }
-
-    /// <summary>
-    /// Gets the attribute.
-    /// </summary>
-    public TypeScriptTypeAttribute Attribute { get; }
-
+    public Type Type => DecoratedItem.Type;
 }

@@ -14,7 +14,7 @@ namespace CK.TypeScript;
 /// to the type or by global ones.
 /// </remarks>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Struct | AttributeTargets.Enum )]
-public class TypeScriptTypeAttribute : ContextBoundDelegationAttribute, ITypeScriptTypeDecorationAttribute
+public class TypeScriptTypeAttribute : EngineAttribute, ITypeScriptTypeDecorationAttribute
 {
     TypeScriptTypeDecorationImpl _impl;
 

@@ -2,7 +2,6 @@ using CK.Core;
 using CK.Setup;
 using CK.TypeScript.Engine;
 using CK.TypeScript.CodeGen;
-using System;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -13,11 +12,6 @@ namespace CK.TypeScript.Tests.EmptyCodeGeneratorTypeSample;
 /// </summary>
 public class EmptyTypeScriptTypeAttributeImpl : TypeScriptTypeAttributeImpl, ITSCodeGeneratorType
 {
-    public EmptyTypeScriptTypeAttributeImpl( TypeScriptTypeAttribute a, Type t )
-        : base( a, t )
-    {
-    }
-
     public bool ConfigureBuilder( IActivityMonitor monitor, TypeScriptContext context, RequireTSFromTypeEventArgs builder )
     {
         builder.Implementor = GenerateCode;

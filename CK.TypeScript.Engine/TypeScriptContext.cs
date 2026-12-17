@@ -164,6 +164,13 @@ public sealed partial class TypeScriptContext
     /// </summary>
     public IReadOnlyList<ITSCodeGenerator> GlobalGenerators => _initializer.GlobalCodeGenerators;
 
+    /// <summary>
+    /// Gets whether a package is selected by this target.
+    /// </summary>
+    /// <param name="package">The package implementation.</param>
+    /// <returns>True when the package is selected.</returns>
+    public bool IsSelected( TypeScriptGroupOrPackageAttributeImpl package ) => _initializer.IsSelected( package );
+
 
     /// <summary>
     /// Relays the <see cref="TypeScriptRoot.BeforeCodeGeneration"/> but with this <see cref="TypeScriptContext"/>
@@ -253,15 +260,13 @@ public sealed partial class TypeScriptContext
         resSpaceConfiguration.AppResourcesLocalPath = _configuration.TargetProjectPath.AppendPart( "ck-gen-app" );
         resSpaceConfiguration.RevertOrderingNames = group.Configurations[0].Owner?.RevertOrderingNames ?? false;
         bool success = true;
-        // ResPackageDescriptor can be registered on the initial ResSpaceConfiguration (but also on the
-        // following ResSpaceCollector). By registering our discovered TypeScriptPackage here, we maximize
-        // the possibilities for other participants to use them.
-        using( monitor.OpenInfo( $"Configuring {_initializer.Packages.Count} TypeScript resource packages." ) )
+        // The selected packages register themselves (TypeScriptGroupOrPackageAttributeImpl.RegisterPackage).
+        // The packages that are not selected by this configuration are registered here as optional ones, without their
+        // specific handling (an unselected package can be outside the type set of the client: its engine handler is not
+        // called in this target): the resource space drops them but knows their resources (a transformer that targets
+        // one of them is ignored).
+        using( monitor.OpenInfo( $"Registering {_initializer.UnselectedPackages.Count} unselected TypeScript resource packages." ) )
         {
-            success &= SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) => p.CreateResPackageDescriptor( monitor, this, resSpaceConfiguration ) );
-            // The packages that are not selected by this configuration are registered as optional ones, without their
-            // specific handling: the resource space drops them but knows their resources (a transformer that targets
-            // one of them is ignored).
             foreach( var p in _initializer.UnselectedPackages )
             {
                 success &= resSpaceConfiguration.RegisterPackage( monitor,
@@ -274,8 +279,8 @@ public sealed partial class TypeScriptContext
     }
 
     /// <summary>
-    /// Builds the space data (the packages topologically sorted) once the configuration of the space is closed, resolves
-    /// the registered types and calls the packages.
+    /// Builds the space data (the packages topologically sorted) once the configuration of the space is closed and
+    /// resolves the registered types.
     /// </summary>
     internal ResSpaceData? Sort( IActivityMonitor monitor, ResSpaceConfiguration resSpaceConfiguration )
     {
@@ -311,23 +316,6 @@ public sealed partial class TypeScriptContext
                 The package selection reads the relations declared by the attributes: a relation added by code is not seen by it.
                 """ );
             return null;
-        }
-        // The packages are legacy attribute implementations (until they are engine handlers that take their ResPackage):
-        // they are called here.
-        using( monitor.OpenInfo( $"Calling OnResPackageAvailable on {_initializer.Packages.Count} packages." ) )
-        {
-            bool success = SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
-            {
-                // Angular support comes with the AppComponent : NgComponent that is a "fake" component that is used
-                // to reference the "root router": it has no ResPackage.
-                var cT = typeCache.Get( p.DecoratedType );
-                if( !spaceData.CoreData.PackageIndex.TryGetValue( cT, out var package ) )
-                {
-                    return true;
-                }
-                return p.OnResPackageAvailable( monitor, this, spaceData, package );
-            } );
-            if( !success ) return null;
         }
         // During the code generation, some participants require the space data (the type mapping): it is exposed
         // by this TypeScriptContext.
@@ -383,54 +371,13 @@ public sealed partial class TypeScriptContext
     }
 
     /// <summary>
-    /// Builds the resource space once its builder is closed, calls the packages and installs the "ck-gen" folder.
+    /// Builds the resource space once its builder is closed and installs the "ck-gen" folder.
     /// </summary>
-    internal bool Install( IActivityMonitor monitor, ResSpaceData spaceData, ResSpaceBuilder spaceBuilder )
+    internal bool Install( IActivityMonitor monitor, ResSpaceBuilder spaceBuilder )
     {
         var resSpace = spaceBuilder.Build( monitor );
         if( resSpace == null ) return false;
-        // The packages are legacy attribute implementations (until they are engine handlers): they are called here,
-        // once the final ResSpace is available.
-        using( monitor.OpenInfo( $"Calling OnResSpaceAvailable on {_initializer.Packages.Count} packages." ) )
-        {
-            bool success = SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
-            {
-                // Angular support comes with the AppComponent : NgComponent that is a "fake" component that is used
-                // to reference the "root router": it has no ResPackage.
-                if( !spaceData.CoreData.PackageIndex.TryGetValue( p.DecoratedType, out var resPackage ) )
-                {
-                    return true;
-                }
-                return p.OnResSpaceAvailable( monitor, this, resPackage, resSpace );
-            } );
-            if( !success ) return false;
-        }
         return resSpace.Install( monitor );
-    }
-
-    static bool SafePackageCall( IActivityMonitor monitor,
-                                 IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> packages,
-                                 Func<IActivityMonitor, TypeScriptGroupOrPackageAttributeImpl, bool> action )
-    {
-        var success = true;
-        foreach( var p in packages )
-        {
-            try
-            {
-                success &= action( monitor, p );
-            }
-            catch( Exception ex )
-            {
-                monitor.Error( ex );
-                success = false;
-            }
-        }
-        if( !success )
-        {
-            monitor.CloseGroup( "Failed." );
-            return false;
-        }
-        return true;
     }
 
     bool ResolveRegisteredTypes( IActivityMonitor monitor )

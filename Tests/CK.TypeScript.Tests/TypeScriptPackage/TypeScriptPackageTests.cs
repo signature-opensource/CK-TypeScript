@@ -31,4 +31,35 @@ public class TypeScriptPackageTests
                     """ );
     }
 
+    [WithoutReaDIPackage]
+    public class PackageWithoutReaDI : TypeScriptPackage
+    {
+    }
+
+    [Test]
+    public async Task a_package_implementation_must_carry_ReaDI_Async()
+    {
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.Types.Add( typeof( PackageWithoutReaDI ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
+
+        await engineConfig.GetFailedAutomaticServicesAsync( "The TypeScript package implementation 'CK.TypeScript.Tests.WithoutReaDIPackageAttributeImpl' must carry [ReaDI] (it is not inherited): its package would never be registered." );
+    }
+
+    [TypeScriptPackage]
+    [WithoutReaDIExtension]
+    public class ExtensionWithoutReaDI : TypeScriptPackage
+    {
+    }
+
+    [Test]
+    public async Task a_package_extension_implementation_must_carry_ReaDI_Async()
+    {
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.Types.Add( typeof( ExtensionWithoutReaDI ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
+
+        await engineConfig.GetFailedAutomaticServicesAsync( "The TypeScript package extension 'CK.TypeScript.Tests.WithoutReaDIExtensionAttributeImpl' must carry [ReaDI] (it is not inherited): it would never be called." );
+    }
+
 }

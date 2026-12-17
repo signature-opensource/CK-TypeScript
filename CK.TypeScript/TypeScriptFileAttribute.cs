@@ -1,4 +1,4 @@
-using CK.Setup;
+using CK.Core;
 using System;
 using System.Collections.Immutable;
 
@@ -9,7 +9,7 @@ namespace CK.TypeScript;
 /// exported <see cref="TypeNames"/> that will be generated in the "ck-gen" folder of the target project.
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
-public sealed class TypeScriptFileAttribute : ContextBoundDelegationAttribute
+public sealed class TypeScriptFileAttribute : ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>
 {
     /// <summary>
     /// Initializes a new TypeScriptFileAttribute with a .ts file embedded as resources

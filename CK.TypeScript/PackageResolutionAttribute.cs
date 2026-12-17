@@ -1,4 +1,4 @@
-using CK.Setup;
+using CK.Core;
 using System;
 
 namespace CK.TypeScript;
@@ -21,7 +21,7 @@ namespace CK.TypeScript;
 /// </para>
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
-public sealed class PackageResolutionAttribute : ContextBoundDelegationAttribute
+public sealed class PackageResolutionAttribute : ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>
 {
     /// <summary>
     /// Initializes a new PackageResolution attribute.

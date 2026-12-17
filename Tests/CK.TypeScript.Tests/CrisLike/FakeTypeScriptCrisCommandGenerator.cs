@@ -1,7 +1,9 @@
 using CK.Core;
 using CK.CrisLike;
 using CK.Setup;
+using CK.TypeCache;
 using CK.TypeScript.CodeGen;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -10,23 +12,34 @@ using System.Linq;
 
 namespace CK.TypeScript.Tests.CrisLike;
 
-// This static class is only here to trigger the global FakeTypeScriptCrisCommandGeneratorImpl ITSCodeGeneratorFactory.
-// This is the same as the static class TypeScriptCrisCommandGenerator in CK.Cris.TypeScript package.
-[ContextBoundDelegation( "CK.TypeScript.Tests.CrisLike.FakeTypeScriptCrisCommandGeneratorImpl, CK.TypeScript.Tests" )]
+// This static class is only here to trigger the FakeTypeScriptCrisCommandGeneratorImpl engine handler that adds the
+// global generator.
+// This is the same as the static class TypeScriptCrisCommandGenerator in the CK.Cris.AspNet package.
+[FakeTypeScriptCrisCommandGeneratorEngine( "CK.TypeScript.Tests.CrisLike.FakeTypeScriptCrisCommandGeneratorImpl, CK.TypeScript.Tests" )]
 public static class FakeTypeScriptCrisCommandGenerator { }
 
-// Hard coded Cris-like TypeScriptCrisCommandGeneratorImpl.
-public sealed class FakeTypeScriptCrisCommandGeneratorImpl : ITSCodeGeneratorFactory
+[AttributeUsage( AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
+public sealed class FakeTypeScriptCrisCommandGeneratorEngineAttribute : EngineAttribute
 {
-    ITSCodeGenerator? ITSCodeGeneratorFactory.CreateTypeScriptGenerator( IActivityMonitor monitor, ITypeScriptContextInitializer initializer )
+    public FakeTypeScriptCrisCommandGeneratorEngineAttribute( string actualAttributeTypeAssemblyQualifiedName )
+        : base( actualAttributeTypeAssemblyQualifiedName )
+    {
+    }
+}
+
+// Hard coded Cris-like TypeScriptCrisCommandGeneratorImpl.
+[ReaDI]
+public sealed class FakeTypeScriptCrisCommandGeneratorImpl : EngineAttributeImpl<ICachedType, FakeTypeScriptCrisCommandGeneratorEngineAttribute>
+{
+    [ReaDI]
+    public void AddGenerator( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptInitializer initializer )
     {
         if( initializer.EnsureRegister( monitor, typeof( IAspNetCrisResult ), mustBePocoType: true )
             && initializer.EnsureRegister( monitor, typeof( IAspNetCrisResultError ), mustBePocoType: true )
             && initializer.EnsureRegister( monitor, typeof( IUbiquitousValues ), mustBePocoType: true ) )
         {
-            return new CodeGen();
+            initializer.AddGlobalGenerator( new CodeGen() );
         }
-        return null;
     }
 
     // This is public and not sealed as the FakeTypeScriptCrisCommandGeneratorWithFolders specializes it

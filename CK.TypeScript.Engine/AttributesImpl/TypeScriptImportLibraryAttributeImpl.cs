@@ -1,45 +1,43 @@
 using CK.Core;
 using CK.Setup;
+using CK.TypeCache;
 using CK.TypeScript.CodeGen;
-using System;
 
 namespace CK.TypeScript.Engine;
 
 /// <summary>
-/// Registers the TypeScript library in the TypeScriptContext's LibraryManager.
-/// This is stateless: the factory is the code generator.
+/// Registers the TypeScript library in the TypeScriptContext's LibraryManager: an engine handler that adds itself as a
+/// global generator of the TypeScript targets that contain its decorated type (but not when the decorated type is a
+/// package that the target doesn't select: an unselected package doesn't import its libraries).
 /// </summary>
-public sealed class TypeScriptImportLibraryAttributeImpl : ITSCodeGeneratorFactory, ITSCodeGenerator
+[ReaDI]
+public sealed class TypeScriptImportLibraryAttributeImpl : EngineAttributeImpl<ICachedType, TypeScriptImportLibraryAttribute>, ITSCodeGenerator
 {
-    readonly TypeScriptImportLibraryAttribute _attr;
-    readonly Type _target;
-
     /// <summary>
-    /// Initializes a new <see cref="TypeScriptImportLibraryAttributeImpl"/>.
+    /// Adds this generator to the global generators of the target.
     /// </summary>
-    /// <param name="attr">The attribute.</param>
-    /// <param name="target">The decorated type.</param>
-    public TypeScriptImportLibraryAttributeImpl( TypeScriptImportLibraryAttribute attr, Type target )
+    /// <param name="target">The TypeScript target.</param>
+    /// <param name="initializer">The initializer of the target.</param>
+    [ReaDI]
+    public void AddGenerator( TypeScriptGenContext target, TypeScriptInitializer initializer )
     {
-        _attr = attr;
-        _target = target;
-    }
-
-    ITSCodeGenerator? ITSCodeGeneratorFactory.CreateTypeScriptGenerator( IActivityMonitor monitor, ITypeScriptContextInitializer initializer )
-    {
-        return this;
+        if( !initializer.IsUnselectedPackage( DecoratedItem ) )
+        {
+            initializer.AddGlobalGenerator( this );
+        }
     }
 
     bool ITSCodeGenerator.StartCodeGeneration( IActivityMonitor monitor, TypeScriptContext context )
     {
+        var attr = Attribute;
         var lib = context.Root.LibraryManager.RegisterLibrary( monitor,
-                                                               _attr.Name,
-                                                               _attr.Version,
-                                                               (CK.TypeScript.CodeGen.DependencyKind)_attr.DependencyKind,
-                                                               definitionSource: _target.ToCSharpName() );
+                                                               attr.Name,
+                                                               attr.Version,
+                                                               (CK.TypeScript.CodeGen.DependencyKind)attr.DependencyKind,
+                                                               definitionSource: DecoratedItem.Type.ToCSharpName() );
         if( lib == null ) return false;
         lib.IsUsed = true;
-        lib.EsmInJsFiles = _attr.EsmInJsFiles;
+        lib.EsmInJsFiles = attr.EsmInJsFiles;
         return true;
     }
 

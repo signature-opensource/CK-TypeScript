@@ -1,6 +1,7 @@
 using CK.Core;
 using CK.CrisLike;
 using CK.Setup;
+using CK.TypeCache;
 using CK.TypeScript.CodeGen;
 using System;
 
@@ -8,25 +9,27 @@ using System;
 
 namespace CK.TypeScript.Tests.CrisLike;
 
-// This static class is only here to trigger the global FakeTypeScriptCrisCommandGeneratorImplWithFolders ITSCodeGeneratorFactory.
-[ContextBoundDelegation( "CK.TypeScript.Tests.CrisLike.FakeTypeScriptCrisCommandGeneratorWithFoldersImpl, CK.TypeScript.Tests" )]
+// This static class is only here to trigger the FakeTypeScriptCrisCommandGeneratorWithFoldersImpl engine handler that
+// adds the global generator.
+[FakeTypeScriptCrisCommandGeneratorEngine( "CK.TypeScript.Tests.CrisLike.FakeTypeScriptCrisCommandGeneratorWithFoldersImpl, CK.TypeScript.Tests" )]
 public static class FakeTypeScriptCrisCommandGeneratorWithFolders
 {
 }
 
 // This one changes the folders.
 // The real one doesn't do this and injects code into the Poco TypeSript implementation.
-public sealed class FakeTypeScriptCrisCommandGeneratorWithFoldersImpl : ITSCodeGeneratorFactory
+[ReaDI]
+public sealed class FakeTypeScriptCrisCommandGeneratorWithFoldersImpl : EngineAttributeImpl<ICachedType, FakeTypeScriptCrisCommandGeneratorEngineAttribute>
 {
-    ITSCodeGenerator? ITSCodeGeneratorFactory.CreateTypeScriptGenerator( IActivityMonitor monitor, ITypeScriptContextInitializer initializer )
+    [ReaDI]
+    public void AddGenerator( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptInitializer initializer )
     {
         if( initializer.EnsureRegister( monitor, typeof( IAspNetCrisResult ), mustBePocoType: true )
             && initializer.EnsureRegister( monitor, typeof( IAspNetCrisResultError ), mustBePocoType: true )
             && initializer.EnsureRegister( monitor, typeof( IUbiquitousValues ), mustBePocoType: true ) )
         {
-            return new CodeGenWithFolder();
+            initializer.AddGlobalGenerator( new CodeGenWithFolder() );
         }
-        return null;
     }
 
     sealed class CodeGenWithFolder : FakeTypeScriptCrisCommandGeneratorImpl.CodeGen

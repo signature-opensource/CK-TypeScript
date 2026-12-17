@@ -1,35 +1,21 @@
 using CK.Core;
 using CK.Setup;
 using System;
-using System.Runtime.CompilerServices;
 
 namespace CK.TypeScript.Engine;
 
 /// <summary>
 /// Implements <see cref="YarnPackageExtensionAttribute"/>: checks the declaration and registers it in the <see cref="TypeScriptContext"/>.
 /// </summary>
-public sealed class YarnPackageExtensionAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension
+[ReaDI]
+public sealed class YarnPackageExtensionAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension<YarnPackageExtensionAttribute>
 {
-    /// <summary>
-    /// Initializes a new implementation.
-    /// </summary>
-    /// <param name="attr">The attribute.</param>
-    /// <param name="type">The decorated type.</param>
-    public YarnPackageExtensionAttributeImpl( YarnPackageExtensionAttribute attr, Type type )
-        : base( attr, type )
-    {
-    }
-
-    /// <summary>
-    /// Gets the attribute.
-    /// </summary>
-    public new YarnPackageExtensionAttribute Attribute => Unsafe.As<YarnPackageExtensionAttribute>( base.Attribute );
-
-    internal protected override bool OnResPackageAvailable( IActivityMonitor monitor,
-                                                            TypeScriptContext context,
-                                                            TypeScriptGroupOrPackageAttributeImpl tsPackage,
-                                                            ResSpaceData spaceData,
-                                                            ResPackage package )
+    /// <inheritdoc/>
+    protected override bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                   TypeScriptContext context,
+                                                   TypeScriptGroupOrPackageAttributeImpl tsPackage,
+                                                   ResSpaceData spaceData,
+                                                   ResPackage package )
     {
         var a = Attribute;
         var decl = $"[YarnPackageExtension( \"{a.Selector}\", DependencyKind.{a.Kind}, \"{a.Name}\", \"{a.Range}\" )] on '{Type:N}'";

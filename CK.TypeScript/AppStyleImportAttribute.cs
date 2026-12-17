@@ -1,4 +1,4 @@
-using CK.Setup;
+using CK.Core;
 using System;
 
 namespace CK.TypeScript;
@@ -8,7 +8,7 @@ namespace CK.TypeScript;
 /// file.
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
-public sealed class AppStyleImportAttribute : ContextBoundDelegationAttribute
+public sealed class AppStyleImportAttribute : ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>
 {
     /// <summary>
     /// Initializes a new <see cref="AppStyleImportAttribute"/>.

@@ -24,6 +24,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     readonly TypeScriptIntegrationContext? _integrationContext;
     readonly IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> _packages;
     readonly IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> _unselectedPackages;
+    readonly HashSet<TypeScriptGroupOrPackageAttributeImpl> _selected;
+    readonly HashSet<ICachedType> _unselected;
     readonly IReadOnlySet<ICachedType> _space;
     bool _closed;
 
@@ -44,6 +46,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         _integrationContext = integrationContext;
         _packages = packages;
         _unselectedPackages = unselectedPackages;
+        _selected = new HashSet<TypeScriptGroupOrPackageAttributeImpl>( packages );
+        _unselected = new HashSet<ICachedType>( unselectedPackages.Select( p => p.DecoratedItem ) );
         _space = space;
     }
 
@@ -78,6 +82,20 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     /// resource space, without their specific handling.
     /// </summary>
     public IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> UnselectedPackages => _unselectedPackages;
+
+    /// <summary>
+    /// Gets whether a package is selected by this target (it is one of the <see cref="Packages"/>).
+    /// </summary>
+    /// <param name="package">The package implementation.</param>
+    /// <returns>True when the package is selected.</returns>
+    public bool IsSelected( TypeScriptGroupOrPackageAttributeImpl package ) => _selected.Contains( package );
+
+    /// <summary>
+    /// Gets whether a type is a package that this target doesn't select (it is one of the <see cref="UnselectedPackages"/>).
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns>True when the type is an unselected package.</returns>
+    public bool IsUnselectedPackage( ICachedType type ) => _unselected.Contains( type );
 
     /// <summary>
     /// Gets the TypeScript space of the App (see <see cref="TypeScriptPackageSelection.Target.Space"/>).
@@ -173,27 +191,20 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
 
     /// <summary>
     /// Creates the initializer of a target: the registered types (from the configuration, the client's type set and the
-    /// attributes), the selected packages, the integration context and the legacy global generators (the
-    /// <see cref="ITSCodeGeneratorFactory"/> of the types). Null on error.
+    /// attributes of the members of the client's type set) and the selected packages, and the integration context.
+    /// Null on error.
     /// </summary>
     internal static TypeScriptInitializer? Create( IActivityMonitor monitor,
                                                    TypeScriptGenContext target,
                                                    IPocoTypeSet allExchangeableSet,
                                                    PocoSerializationLayer? serializationLayer,
-                                                   IEnumerable<ITypeAttributesCache> attributes,
                                                    TypeScriptPackageSelection.Target selection )
     {
         var configuration = target.Configuration;
-        var typeCache = target.App.Group.TypeCache;
         if( BuildRegTypesFromConfiguration( monitor, configuration, target.ClientSet, allExchangeableSet, out var regTypes )
-            && BuildRegTypesFromAttributesAndDiscoverGenerators( monitor,
-                                                                 regTypes,
-                                                                 // The types that the client's set excludes are ignored. The generated
-                                                                 // (dynamic) types implement the members: they are kept.
-                                                                 attributes.Where( a => a.Type.Assembly.IsDynamic || target.Contains( typeCache.Get( a.Type ) ) ),
-                                                                 allExchangeableSet,
-                                                                 out var globalFactories )
-            && ApplySelection( monitor, target, allExchangeableSet, regTypes, selection, globalFactories )
+            // The types that the client's set excludes are ignored.
+            && BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.Members ), allExchangeableSet )
+            && ApplySelection( monitor, target, allExchangeableSet, regTypes, selection )
             && InitializeIntegrationContext( monitor, configuration, out var integrationContext ) )
         {
             var i = new TypeScriptInitializer( target,
@@ -204,7 +215,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                selection.Packages,
                                                selection.UnselectedPackages,
                                                selection.Space );
-            return i.InitializeGlobalGeneratorsAndPackages( monitor, globalFactories ) ? i : null;
+            return i.RegisterPackageTypes( monitor ) ? i : null;
         }
         return null;
     }
@@ -261,40 +272,39 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         }
     }
 
-    // Step 2.
-    static bool BuildRegTypesFromAttributesAndDiscoverGenerators( IActivityMonitor monitor,
-                                                                  Dictionary<Type, RegisteredType> registeredTypes,
-                                                                  IEnumerable<ITypeAttributesCache> attributes,
-                                                                  IPocoTypeSet allExchangeableSet,
-                                                                  out List<(Type Type, ITSCodeGeneratorFactory Factory)> globals )
+    // Step 2: the [TypeScriptType] and the ITSCodeGeneratorType of the members (their engine attribute implementations, read
+    // from the type cache).
+    static bool BuildRegTypesFromAttributes( IActivityMonitor monitor,
+                                             Dictionary<Type, RegisteredType> registeredTypes,
+                                             IEnumerable<ICachedType> members,
+                                             IPocoTypeSet allExchangeableSet )
     {
-        globals = new List<(Type, ITSCodeGeneratorFactory)>();
-        using( monitor.OpenInfo( "Analyzing types with [TypeScript], [TypeScriptGroup/Package] and/or ITSCodeGeneratorType or ITSCodeGeneratorFactory attributes." ) )
+        using( monitor.OpenInfo( "Analyzing types with [TypeScriptType] and/or ITSCodeGeneratorType attributes." ) )
         {
             // These variables are reused per type.
             TypeScriptTypeAttributeImpl? tsAttrImpl;
             var generators = new List<ITSCodeGeneratorType>();
 
             bool success = true;
-            foreach( ITypeAttributesCache attributeCache in attributes )
+            foreach( var member in members )
             {
+                if( !member.TryGetAllAttributes( monitor, out var attributes ) )
+                {
+                    success = false;
+                    continue;
+                }
                 tsAttrImpl = null;
                 generators.Clear();
-
-                foreach( var m in attributeCache.GetTypeCustomAttributes<ITSCodeGeneratorAutoDiscovery>() )
+                foreach( var m in attributes )
                 {
                     if( m is TypeScriptTypeAttributeImpl a )
                     {
                         if( tsAttrImpl != null )
                         {
-                            monitor.Error( $"Multiple TypeScriptAttribute decorate '{attributeCache.Type:N}'." );
+                            monitor.Error( $"Multiple TypeScriptAttribute decorate '{member.Type:N}'." );
                             success = false;
                         }
                         tsAttrImpl = a;
-                    }
-                    if( m is ITSCodeGeneratorFactory g )
-                    {
-                        globals.Add( (attributeCache.Type, g) );
                     }
                     if( m is ITSCodeGeneratorType tG )
                     {
@@ -306,7 +316,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                 {
                     // Did this type appear in the configuration?
                     // If yes, the configuration must override the values from the code.
-                    RegisteredType reg = registeredTypes.GetValueOrDefault( attributeCache.Type );
+                    RegisteredType reg = registeredTypes.GetValueOrDefault( member.Type );
                     TypeScriptTypeAttribute? configuredAttr = reg.Attribute;
                     TypeScriptTypeAttribute? a = tsAttrImpl?.Attribute.ApplyOverride( configuredAttr ) ?? configuredAttr;
                     IPocoType? pocoType = reg.PocoType;
@@ -321,12 +331,12 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                     // This keeps the TypeScript Poco set a subset of the Poco exchangeable set.
                     if( configuredAttr == null && pocoType == null )
                     {
-                        pocoType = CheckPocoType( monitor, allExchangeableSet, attributeCache.Type, out _ );
+                        pocoType = CheckPocoType( monitor, allExchangeableSet, member.Type, out _ );
                     }
-                    registeredTypes[attributeCache.Type] = new RegisteredType( generators.Count > 0 ? generators.ToArray() : null, pocoType, a );
+                    registeredTypes[member.Type] = new RegisteredType( generators.Count > 0 ? generators.ToArray() : null, pocoType, a );
                 }
             }
-            if( success ) monitor.CloseGroup( $"Found {globals.Count} global generators and {registeredTypes.Count} types to consider." );
+            if( success ) monitor.CloseGroup( $"Found {registeredTypes.Count} types to consider." );
             return success;
         }
     }
@@ -359,14 +369,11 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     // configuration is an error).
     // The type name patterns (the GlobTypes) register the exchangeable Poco compliant types of the client's type set that
     // they match (the packages that they match are roots of the selection).
-    // The global code generators declared by the unselected packages are removed: an unselected package doesn't import
-    // its libraries.
     static bool ApplySelection( IActivityMonitor monitor,
                                 TypeScriptGenContext target,
                                 IPocoTypeSet allExchangeableSet,
                                 Dictionary<Type, RegisteredType> regTypes,
-                                TypeScriptPackageSelection.Target selection,
-                                List<(Type Type, ITSCodeGeneratorFactory Factory)> globalFactories )
+                                TypeScriptPackageSelection.Target selection )
     {
         bool success = true;
         var allPackages = selection.Packages.Concat( selection.UnselectedPackages ).ToList();
@@ -415,12 +422,6 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                 }
             }
         }
-        var unselected = selection.UnselectedPackages.Select( p => p.DecoratedType ).ToHashSet();
-        int removed = globalFactories.RemoveAll( f => unselected.Contains( f.Type ) );
-        if( removed > 0 )
-        {
-            monitor.Info( $"Removed {removed} global generators of the unselected packages." );
-        }
         return true;
     }
 
@@ -438,33 +439,24 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         return true;
     }
 
-    // Step 5: the legacy global generators and the [RegisterTypeScriptType] of the packages.
-    bool InitializeGlobalGeneratorsAndPackages( IActivityMonitor monitor, List<(Type Type, ITSCodeGeneratorFactory Factory)> globalFactories )
+    // Step 5: the [RegisterTypeScriptType] of the selected packages.
+    bool RegisterPackageTypes( IActivityMonitor monitor )
     {
-        using( monitor.OpenInfo( $"Creating the {globalFactories.Count} global {nameof( ITSCodeGenerator )} TypeScript generators, initializing {_packages.Count} TypeScript packages." ) )
+        using( monitor.OpenInfo( $"Initializing {_packages.Count} TypeScript packages." ) )
         {
             bool success = true;
-            foreach( var (_, f) in globalFactories )
+            foreach( var p in _packages )
             {
-                var g = f.CreateTypeScriptGenerator( monitor, this );
-                if( g == null )
-                {
-                    success = false;
-                }
-                else
-                {
-                    _globals.Add( g );
-                }
-            }
-            if( success )
-            {
-                foreach( var p in _packages )
-                {
-                    success &= p.HandleRegisterTypeScriptTypeAttributes( monitor, this );
-                }
+                success &= p.HandleRegisterTypeScriptTypeAttributes( monitor, this );
             }
             return success;
         }
+    }
+
+    // The deterministic order of the types (the order of the engine handlers: by name, then by assembly).
+    internal static IEnumerable<ICachedType> OrderByName( IEnumerable<ICachedType> types )
+    {
+        return types.OrderBy( t => t.CSharpName, StringComparer.Ordinal ).ThenBy( t => t.Type.Assembly.FullName, StringComparer.Ordinal );
     }
 
     /// <summary>
@@ -571,23 +563,29 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     }
 
     /// <summary>
-    /// Gets the TypeScript packages that the attributes declare (the legacy attribute implementations).
+    /// Gets the TypeScript packages of the types (the engine attribute implementations, read from the type cache: the
+    /// objects that ReaDI calls), in the order of the names of the types.
     /// A type decorated with more than one [TypeScriptPackage] or specialized attribute is an error.
     /// </summary>
-    internal static List<TypeScriptGroupOrPackageAttributeImpl>? GetAllPackages( IActivityMonitor monitor, IEnumerable<ITypeAttributesCache> attributes )
+    internal static List<TypeScriptGroupOrPackageAttributeImpl>? GetAllPackages( IActivityMonitor monitor, IEnumerable<ICachedType> types )
     {
         var result = new List<TypeScriptGroupOrPackageAttributeImpl>();
         bool success = true;
-        foreach( var a in attributes )
+        foreach( var t in OrderByName( types ) )
         {
+            if( !t.TryGetAllAttributes( monitor, out var attributes ) )
+            {
+                success = false;
+                continue;
+            }
             int count = 0;
-            foreach( var p in a.GetTypeCustomAttributes<TypeScriptGroupOrPackageAttributeImpl>() )
+            foreach( var p in attributes.OfType<TypeScriptGroupOrPackageAttributeImpl>() )
             {
                 if( ++count == 2 )
                 {
                     monitor.Error( $"""
-                            TypeScript package '{a.Type:N}' is decorated with more than one [TypeScriptPackage] or specialized attribute:
-                            [{a.GetTypeCustomAttributes<TypeScriptGroupOrPackageAttributeImpl>().Select( a => a.Attribute.GetType().Name ).Concatenate( "], [" )}]
+                            TypeScript package '{t.Type:N}' is decorated with more than one [TypeScriptPackage] or specialized attribute:
+                            [{attributes.OfType<TypeScriptGroupOrPackageAttributeImpl>().Select( a => a.Attribute.GetType().Name ).Concatenate( "], [" )}]
                             """ );
                     success = false;
                 }

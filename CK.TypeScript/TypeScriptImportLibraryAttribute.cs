@@ -1,4 +1,4 @@
-using CK.Setup;
+using CK.Core;
 using System;
 
 namespace CK.TypeScript;
@@ -9,7 +9,7 @@ namespace CK.TypeScript;
 /// (when the <see cref="CK.TypeScript.TypeScriptClientConfiguration.IntegrationMode"/> is <see cref="CKGenIntegrationMode.Inline"/>).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
-public sealed class TypeScriptImportLibraryAttribute : ContextBoundDelegationAttribute
+public sealed class TypeScriptImportLibraryAttribute : EngineAttribute
 {
     /// <summary>
     /// Initializes a new TypeScriptImportLibrary attribute.

@@ -1,100 +1,88 @@
 using CK.Core;
 using CK.Setup;
+using CK.TypeCache;
+using CK.TypeScript.CodeGen;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
+using System.Linq;
 
 namespace CK.TypeScript.Engine;
 
 /// <summary>
-/// Implementation class of the <see cref="TypeScriptPackageAttribute"/> and <see cref="TypeScriptGroupAttribute"/>.
+/// Implementation class of the <see cref="TypeScriptPackageAttribute"/> and <see cref="TypeScriptGroupAttribute"/>: the
+/// engine handler of a TypeScript package, called in the TypeScript targets (<see cref="TypeScriptGenContext"/>) that
+/// contain it.
+/// <list type="bullet">
+///   <item><see cref="RegisterPackage"/> registers a selected package in the resource space of the target.</item>
+///   <item><see cref="GenerateCode"/> is called in the order of the resource space, once it is sorted.</item>
+/// </list>
 /// <para>
-/// This must be used as the base class of specialized TypeScriptGroup/PackageAttribute implementations.
+/// This must be used as the base class of specialized TypeScriptGroup/PackageAttribute implementations: they override
+/// <see cref="OnCreateResPackageDescriptor"/> and <see cref="OnResPackageAvailable"/>, and their class carries
+/// <c>[ReaDI]</c> (it is not inherited). The attributes that extend a package are child implementations
+/// (see <see cref="TypeScriptGroupOrPackageAttributeImplExtension{TAttr}"/>).
 /// </para>
 /// </summary>
-public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundInitializer, ITSCodeGeneratorAutoDiscovery
+[ReaDI]
+public class TypeScriptGroupOrPackageAttributeImpl : EngineAttributeImpl<ICachedType, ITypeScriptGroupOrPackageAttribute>
 {
-    readonly Attribute _attr;
-    readonly Type _type;
-    readonly List<TypeScriptGroupOrPackageAttributeImplExtension> _extensions;
-    readonly bool _isGroup;
     NormalizedPath _typeScriptFolder;
-    // This is here only to support RegisterTypeScriptType registration...
-    // This is bad and must be refactored.
-    [AllowNull] ITypeAttributesCache _owner;
 
     /// <summary>
     /// Gets the folder of this package. Defaults to the namespace of the decorated type unless
-    /// specified by <see cref="TypeScriptPackageAttribute.TypeScriptFolder"/>.
+    /// specified by <see cref="ITypeScriptGroupOrPackageAttribute.TypeScriptFolder"/>.
     /// </summary>
     public NormalizedPath TypeScriptFolder => _typeScriptFolder;
 
     /// <summary>
-    /// Enables specializations to specify the <see cref="TypeScriptFolder"/>.
+    /// Enables specializations to specify the <see cref="TypeScriptFolder"/> (from their <see cref="OnInitialized(IActivityMonitor)"/>).
     /// </summary>
     /// <param name="folder">The new folder.</param>
     protected void SetTypeScriptFolder( NormalizedPath folder ) => _typeScriptFolder = folder;
 
     /// <summary>
-    /// Gets the attribute.
-    /// </summary>
-    public Attribute Attribute => _attr;
-
-    /// <summary>
     /// Gets whether this is <see cref="IResourceGroup"/> rather than a <see cref="IResourcePackage"/>.
     /// </summary>
-    public bool IsGroup => _isGroup;
+    public bool IsGroup => Attribute is TypeScriptGroupAttribute;
 
     /// <summary>
     /// Gets the decorated type.
     /// </summary>
-    public Type DecoratedType => _type;
+    public Type DecoratedType => DecoratedItem.Type;
 
     /// <summary>
     /// Gets whether this group or package has a ResPackage in the resource space. Defaults to true.
     /// <para>
-    /// When false, <see cref="CreateResPackageDescriptor(IActivityMonitor, TypeScriptContext, ResSpaceConfiguration)"/> does nothing
-    /// and this is not a candidate of the package selection: it is always handled by the <see cref="TypeScriptContext"/>.
+    /// When false, <see cref="RegisterPackage"/> does nothing and this is not a candidate of the package selection: it is
+    /// always handled by the <see cref="TypeScriptContext"/>.
     /// </para>
     /// </summary>
     public virtual bool HasResPackage => true;
 
     /// <summary>
-    /// Initializes a new <see cref="TypeScriptGroupOrPackageAttributeImpl"/>.
+    /// Initializes the <see cref="TypeScriptFolder"/> and checks the decorated type. Specializations call this base
+    /// implementation first.
     /// </summary>
-    /// <param name="monitor">Required monitor.</param>
-    /// <param name="attr">The attribute.</param>
-    /// <param name="type">The decorated type.</param>
-    public TypeScriptGroupOrPackageAttributeImpl( IActivityMonitor monitor, Attribute attr, Type type )
+    /// <param name="monitor">The monitor to use.</param>
+    /// <returns>True on success, false on error.</returns>
+    protected override bool OnInitialized( IActivityMonitor monitor )
     {
-        _attr = attr;
-        _type = type;
-
-        string attrTypeName;
-        string? folder;
-        if( attr is TypeScriptGroupAttribute g )
+        bool success = true;
+        var type = DecoratedType;
+        // [ReaDI] is not inherited: a specialization without it would never be called.
+        if( !GetType().IsDefined( typeof( ReaDIAttribute ), inherit: false ) )
         {
-            folder = g.TypeScriptFolder;
-            attrTypeName = "Group";
-            _isGroup = true;
+            monitor.Error( $"The TypeScript package implementation '{GetType():N}' must carry [ReaDI] (it is not inherited): its package would never be registered." );
+            success = false;
         }
-        else
-        {
-            if( attr is not TypeScriptPackageAttribute p )
-            {
-                throw new ArgumentException( "Attribute type can only be TypeScriptGroupAttribute or TypeScriptPackageAttribute." );
-            }
-            folder = p.TypeScriptFolder;
-            attrTypeName = "Package";
-        }
-        if( !(_isGroup ? typeof( TypeScriptGroup ) : typeof( TypeScriptPackage ) ).IsAssignableFrom( type ) )
+        string attrTypeName = IsGroup ? "Group" : "Package";
+        if( !(IsGroup ? typeof( TypeScriptGroup ) : typeof( TypeScriptPackage )).IsAssignableFrom( type ) )
         {
             monitor.Error( $"[TypeScript{attrTypeName}] can only decorate a TypeScript{attrTypeName}: '{type:N}' is not a TypeScript{attrTypeName}." );
+            success = false;
         }
-        _extensions = new List<TypeScriptGroupOrPackageAttributeImplExtension>();
         // Initializes TypeScriptFolder.
         Throw.DebugAssert( type.Namespace != null );
+        var folder = Attribute.TypeScriptFolder;
         if( string.IsNullOrWhiteSpace( folder ) )
         {
             _typeScriptFolder = type.Namespace.Replace( '.', '/' );
@@ -108,24 +96,15 @@ public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundIniti
                 _typeScriptFolder = _typeScriptFolder.With( NormalizedPathRootKind.None );
             }
         }
-    }
-
-    void IAttributeContextBoundInitializer.Initialize( IActivityMonitor monitor, ITypeAttributesCache owner, MemberInfo m, Action<Type> alsoRegister )
-    {
-        _owner = owner;
-    }
-
-    internal void AddExtension( TypeScriptGroupOrPackageAttributeImplExtension e )
-    {
-        _extensions.Add( e );
+        return success;
     }
 
     internal bool HandleRegisterTypeScriptTypeAttributes( IActivityMonitor monitor, ITypeScriptContextInitializer initializer )
     {
         bool success = true;
-        // Handle the RegisterTypeScriptTypeAttribute.
+        // Handle the RegisterTypeScriptTypeAttribute (its Poco side is handled by the Poco engine).
         bool overrideError = false;
-        foreach( var r in _owner.GetTypeCustomAttributes<RegisterTypeScriptTypeAttribute>() )
+        foreach( var r in DecoratedItem.RawAttributes.OfType<RegisterTypeScriptTypeAttribute>() )
         {
             success &= initializer.EnsureRegister( monitor, r.Type, mustBePocoType: false, attr =>
             {
@@ -138,15 +117,8 @@ public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundIniti
                        || r.SameFileAs != attr.SameFileAs
                        || r.SameFolderAs != attr.SameFolderAs )
                     {
-                        monitor.Error( $"[RegisterTypeScriptType] on '{_owner.Type:N}' overrides current '{r.Type:C}' configuration." );
+                        monitor.Error( $"[RegisterTypeScriptType] on '{DecoratedType:N}' overrides current '{r.Type:C}' configuration." );
                         overrideError = true;
-                        // We MAY handle override here.
-                        // But, first, it means that this must occur once the ResPackage are available (ResSpaceDataBuilder
-                        // has done the topological sort of the ResPackageDescriptor).
-                        // And... Is this a good idea?
-                        // 
-                        // monitor.Warn( $"[RegisterTypeScriptType] on '{_owner.Type:N}' overrides current '{r.Type:C}' configuration." );
-                        // return attr.ApplyOverride( r );
                     }
                     return attr;
                 }
@@ -157,32 +129,30 @@ public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundIniti
     }
 
     /// <summary>
-    /// Registers the package in the <see cref="ResSpaceConfiguration"/> and handles
-    /// the "index.ts" barrel file if it exists.
+    /// Registers this package in the resource space of the target when it is selected (the packages that are not
+    /// selected are registered as optional ones by the <see cref="TypeScriptContext"/>), then calls
+    /// <see cref="OnCreateResPackageDescriptor"/>.
     /// </summary>
     /// <param name="monitor">The monitor to use.</param>
-    /// <param name="context">The context.</param>
-    /// <param name="spaceBuilder">The resource space builder.</param>
-    /// <returns>True on success, false on error.</returns>
-    internal protected virtual bool CreateResPackageDescriptor( IActivityMonitor monitor,
-                                                                TypeScriptContext context,
-                                                                ResSpaceConfiguration spaceBuilder )
+    /// <param name="target">The TypeScript target.</param>
+    /// <param name="context">The context of the target.</param>
+    /// <param name="space">The configuration of the resource space of the target.</param>
+    [ReaDI]
+    public void RegisterPackage( IActivityMonitor monitor,
+                                 TypeScriptGenContext target,
+                                 TypeScriptContext context,
+                                 ResSpaceConfiguration space )
     {
-        if( !HasResPackage ) return true;
-        // This package is selected by the configuration: it is registered as a required one (the packages
-        // that are not selected are registered as optional ones by the TypeScriptContext).
-        var d = spaceBuilder.RegisterPackage( monitor,
-                                              spaceBuilder.TypeCache.Get( DecoratedType ),
-                                              _typeScriptFolder,
-                                              isOptional: false );
-        if( d == null ) return false;
-        d.IsGroup = _isGroup;
-        return OnCreateResPackageDescriptor( monitor, context, spaceBuilder, d );
+        if( !HasResPackage || !context.IsSelected( this ) ) return;
+        // This package is selected by the configuration: it is registered as a required one.
+        var d = space.RegisterPackage( monitor, DecoratedItem, _typeScriptFolder, isOptional: false );
+        if( d == null ) return;
+        d.IsGroup = IsGroup;
+        OnCreateResPackageDescriptor( monitor, context, space, d );
     }
 
     /// <summary>
-    /// Called by <see cref="CreateResPackageDescriptor(IActivityMonitor, TypeScriptContext, ResSpaceConfiguration)"/>.
-    /// Calls all <see cref="TypeScriptGroupOrPackageAttributeImplExtension.OnConfiguredDescriptor(IActivityMonitor, TypeScriptContext, TypeScriptGroupOrPackageAttributeImpl, ResSpaceConfiguration, ResPackageDescriptor)"/>.
+    /// Called by <see cref="RegisterPackage"/> once the package is registered. Does nothing by default.
     /// </summary>
     /// <param name="monitor">The monitor to use.</param>
     /// <param name="context">The context.</param>
@@ -194,25 +164,44 @@ public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundIniti
                                                          ResSpaceConfiguration spaceBuilder,
                                                          ResPackageDescriptor d )
     {
-        bool success = true;
-        foreach( var e in _extensions )
-        {
-            success &= e.OnConfiguredDescriptor( monitor, context, this, spaceBuilder, d );
-        }
-        return success;
+        return true;
     }
 
     /// <summary>
-    /// Handles the "index.ts" barrel file if it exists.
+    /// Generates the code of this package once the resource space is sorted, in the order of the space: calls
+    /// <see cref="OnResPackageAvailable"/>. Nothing is done for a package that is not in the space (not selected, or
+    /// without ResPackage). The extensions of this package are called after it.
+    /// </summary>
+    /// <param name="monitor">The monitor to use.</param>
+    /// <param name="target">The TypeScript target.</param>
+    /// <param name="context">The context of the target.</param>
+    /// <param name="code">The TypeScript code of the target (this contributes to it).</param>
+    /// <param name="spaceData">The sorted resource space.</param>
+    /// <param name="package">The ResPackage of this package.</param>
+    [ReaDI]
+    public void GenerateCode( IActivityMonitor monitor,
+                              TypeScriptGenContext target,
+                              TypeScriptContext context,
+                              TypeScriptRoot code,
+                              ResSpaceData spaceData,
+                              ResPackage? package = null )
+    {
+        if( package == null || !context.IsSelected( this ) ) return;
+        OnResPackageAvailable( monitor, context, spaceData, package );
+    }
+
+    /// <summary>
+    /// Handles the "index.ts" barrel file if it exists. Specializations call this base implementation.
     /// </summary>
     /// <param name="monitor">The monitor to use.</param>
     /// <param name="context">The context.</param>
+    /// <param name="spaceData">The sorted resource space.</param>
     /// <param name="package">The associated ResPackage.</param>
     /// <returns>True on success, false on error. Errors must be logged.</returns>
-    internal protected virtual bool OnResPackageAvailable( IActivityMonitor monitor,
-                                                           TypeScriptContext context,
-                                                           ResSpaceData spaceData,
-                                                           ResPackage package )
+    protected virtual bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                  TypeScriptContext context,
+                                                  ResSpaceData spaceData,
+                                                  ResPackage package )
     {
         // Handles barrel.
         if( spaceData.RemoveCodeHandledResource( package, "index.ts", out var barrel ) )
@@ -221,35 +210,6 @@ public class TypeScriptGroupOrPackageAttributeImpl : IAttributeContextBoundIniti
             context.Root.Root.FindOrCreateResourceFile( barrel, targetPath );
             monitor.Trace( $"Manual barrel '{targetPath}' is moved to the <Code> container." );
         }
-        bool success = true;
-        foreach( var e in _extensions )
-        {
-            success &= e.OnResPackageAvailable( monitor, context, this, spaceData, package );
-        }
-        return success;
-    }
-
-    /// <summary>
-    /// a [ReaDI] method called when the final <see cref="ResSpace"/> is available.
-    /// <para>
-    /// At this level, dispatches the call to <see cref="TypeScriptGroupOrPackageAttributeImplExtension.OnResSpaceAvailable(IActivityMonitor, TypeScriptContext, TypeScriptGroupOrPackageAttributeImpl, ResSpace, ResPackage)"/>.
-    /// </para>
-    /// </summary>
-    /// <param name="monitor">The monitor to use.</param>
-    /// <param name="context">The context.</param>
-    /// <param name="resPackage">The associated ResPackage.</param>
-    /// <param name="resSpace">The available ResSpace.</param>
-    /// <returns>True on success, false on error. Errors must be logged.</returns>
-    internal protected virtual bool OnResSpaceAvailable( IActivityMonitor monitor,
-                                                         TypeScriptContext context,
-                                                         ResPackage resPackage,
-                                                         ResSpace resSpace )
-    {
-        bool success = true;
-        foreach( var e in _extensions )
-        {
-            success &= e.OnResSpaceAvailable( monitor, context, this, resSpace, resPackage );
-        }
-        return success;
+        return true;
     }
 }

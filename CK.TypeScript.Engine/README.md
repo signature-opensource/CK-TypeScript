@@ -38,11 +38,12 @@ Then each target runs its stages, each one a product of the target:
 
 | Action | Product |
 |---|---|
-| `StartCode` | The [`TypeScriptInitializer`](TypeScriptInitializer.cs) (a builder): the registered types, the packages and the global generators: the ones of the `ITSCodeGeneratorFactory` of the client's types, then the ones that the engine handlers that take the initializer add (`TypeScriptInitializer.AddGlobalGenerator`). |
+| `StartCode` | The [`TypeScriptInitializer`](TypeScriptInitializer.cs) (a builder): the registered types (the configured ones, the `[TypeScriptType]` and `ITSCodeGeneratorType` of the members of the client's type set, the `[RegisterTypeScriptType]` of the selected packages), the packages and the global generators, that the engine handlers that take the initializer add (`TypeScriptInitializer.AddGlobalGenerator`). |
 | `CreateContext` | The `TypeScriptContext`, from the closed initializer. When CK.Poco.Exc.Json is in the App, the `TypeFilterName` of the client (unless `"None"`) is registered as an exchangeable runtime filter of its set of Poco types. The code starts: Yarn, the standard types, `ITSCodeGenerator.StartCodeGeneration`. |
-| `StartSpace` | The `ResSpaceConfiguration` (a builder): the resource space of the selected packages. |
+| `StartSpace` | The `ResSpaceConfiguration` (a builder): the resource space. The selected packages register themselves in it (see [below](#typescript-packages-and-their-resources)), the unselected ones are registered as optional packages. |
 | `Sort` | The `ResSpaceData`: the registered types are resolved and the packages sorted. |
-| `Publish` | The `TypeScriptCode`: the generated code. |
+| `OpenCode` | The `TypeScriptRoot` (a builder, `TypeScriptContext.Root`): the code to which the engine handlers of the target contribute; the packages and their extensions generate their code, in the order of the resource space. |
+| `Publish` | The `TypeScriptCode`: the generated code, once the `TypeScriptRoot` is closed. |
 | `StartInstall` | The `ResSpaceBuilder` (a builder): the install handlers. |
 | `Install` | The resources are installed in `{TargetProjectPath}/ck-gen`. The application's own resources are in `{TargetProjectPath}/ck-gen-app`. |
 
@@ -85,28 +86,62 @@ A [`TypeScriptContext`](TypeScriptContext.cs) runs the generation of one client.
 
 ## Code generators
 
-The code generators are found among the implementations of the attributes of the types:
-
 | Extension point | Role |
 |---|---|
-| [`ITSCodeGeneratorFactory`](ITSCodeGeneratorFactory.cs) | Creates a global `ITSCodeGenerator` (`ITSCodeGeneratorFactory.CreateTypeScriptGenerator`), and can register the C# types that need a TypeScript projection (`ITypeScriptContextInitializer.EnsureRegister`). It can return `ITSCodeGenerator.Empty`. |
-| [`ITSCodeGenerator`](ITSCodeGenerator.cs) | A global generator: `StartCodeGeneration` is called once the context is set up (to generate code and subscribe to events), `OnResolveType` and `OnResolveObjectKey` for each type or key to resolve. |
-| [`ITSCodeGeneratorType`](ITSCodeGeneratorType.cs) | A generator bound to the type it decorates: `ConfigureBuilder` configures the `RequireTSFromTypeEventArgs` of the type. It must be stateless (it is called once per context). It can specialize `TypeScriptTypeAttributeImpl`. |
+| [`ITSCodeGenerator`](ITSCodeGenerator.cs) | A global generator: `StartCodeGeneration` is called once the context is set up (to generate code and subscribe to events), `OnResolveType` and `OnResolveObjectKey` for each type or key to resolve. An engine handler that takes the `TypeScriptInitializer` of the target adds it (`AddGlobalGenerator`), and can register the C# types that need a TypeScript projection (`EnsureRegister`). |
+| [`ITSCodeGeneratorType`](ITSCodeGeneratorType.cs) | A generator bound to the type it decorates, implemented by the engine implementation of an attribute of the type (read from the type cache for the members of the client's type set): `ConfigureBuilder` configures the `RequireTSFromTypeEventArgs` of the type. It must be stateless (it is called once per context). It can specialize `TypeScriptTypeAttributeImpl`. |
 | [`ITSPocoCodeGenerator`](ITSPocoCodeGenerator.cs) | The generator of the Poco types (`TypeScriptContext.PocoCodeGenerator`): its `TypeScriptSet`, its `CTSTypeSystem` when Json serialization is available, and the `AbstractPocoGenerating`, `NamedRecordPocoGenerating` and `PrimaryPocoGenerating` events to extend the generated code. |
 
 To resolve a C# type, the context applies its configuration (its `[TypeScriptType]` or the configured one), then calls
 the global generators and the generators bound to the type.
 
+The engine handler of `[TypeScriptImportLibrary]` ([`TypeScriptImportLibraryAttributeImpl`](AttributesImpl/TypeScriptImportLibraryAttributeImpl.cs))
+is such a global generator: it registers its library, except when its type is a package that the target doesn't
+select.
+
 ## TypeScript packages and their resources
 
 [`TypeScriptGroupOrPackageAttributeImpl`](AttributesImpl/TypeScriptGroupOrPackageAttributeImpl.cs) implements
-`[TypeScriptPackage]` and `[TypeScriptGroup]`, and is the base class of the implementations of their specializations: it
-creates the package of the resource space (`CreateResPackageDescriptor`, `OnCreateResPackageDescriptor`) and is called
-when its package is available (`OnResPackageAvailable`) and when the resource space is (`OnResSpaceAvailable`).
-`HasResPackage` false means no package in the resource space. The other attributes of a package derive from
-[`TypeScriptGroupOrPackageAttributeImplExtension`](AttributesImpl/TypeScriptGroupOrPackageAttributeImplExtension.cs), like
-[`TypeScriptFileAttributeImpl`](AttributesImpl/TypeScriptFileAttributeImpl.cs),
-[`AppStyleImportAttributeImpl`](AttributesImpl/AppStyleImportAttributeImpl.cs),
+`[TypeScriptPackage]` and `[TypeScriptGroup]` (their common interface is `ITypeScriptGroupOrPackageAttribute`), and is
+the base class of the implementations of their specializations. It is the engine handler of its package, called in each
+target whose client's type set contains the package:
+
+- `RegisterPackage` registers a selected package in the resource space of the target (`ResSpaceConfiguration`), then
+  calls the `OnCreateResPackageDescriptor` hook. `HasResPackage` false means no package in the resource space.
+- `GenerateCode` is called once the space is sorted, in its order (it takes the `ResPackage` of the package and
+  contributes to the `TypeScriptRoot`): it moves a manual `index.ts` barrel to the generated code, in the
+  `OnResPackageAvailable` hook. Nothing is done for a package outside the space.
+
+Its constructor takes nothing: a specialization checks the decorated type in `OnInitialized` (an error fails the
+build). `[ReaDI]` is not inherited: the class of a specialization carries it, or the build fails.
+
+The other attributes of a package are `ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>`: they are declared after
+the package's attribute (else the type cache reports that their parent is missing). Their implementations derive from
+[`TypeScriptGroupOrPackageAttributeImplExtension<TAttr>`](AttributesImpl/TypeScriptGroupOrPackageAttributeImplExtension{TAttr}.cs),
+whose engine handler calls the `OnResPackageAvailable` hook after the package's: they also carry `[ReaDI]`. This is
+[`AppStyleImportAttributeImpl`](AttributesImpl/AppStyleImportAttributeImpl.cs):
+
+```csharp
+[ReaDI]
+public partial class AppStyleImportAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension<AppStyleImportAttribute>
+{
+    /// <inheritdoc/>
+    protected override bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                   TypeScriptContext context,
+                                                   TypeScriptGroupOrPackageAttributeImpl tsPackage,
+                                                   ResSpaceData spaceData,
+                                                   ResPackage package )
+    {
+        context.AddAppStyle( Attribute.AfterContent
+                                ? package.AfterResources.Index
+                                : package.Resources.Index,
+                             Attribute.ImportPath );
+        return true;
+    }
+}
+```
+
+The other extensions are [`TypeScriptFileAttributeImpl`](AttributesImpl/TypeScriptFileAttributeImpl.cs),
 [`YarnPackageExtensionAttributeImpl`](AttributesImpl/YarnPackageExtensionAttributeImpl.cs) and
 [`PackageResolutionAttributeImpl`](AttributesImpl/PackageResolutionAttributeImpl.cs) (the invalid declarations are
 generation errors that name the decorated type).

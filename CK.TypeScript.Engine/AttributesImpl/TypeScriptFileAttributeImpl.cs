@@ -4,41 +4,37 @@ using CK.EmbeddedResources;
 using CK.Setup;
 using System;
 using System.IO;
-using System.Runtime.CompilerServices;
 
 namespace CK.TypeScript.Engine;
 
 /// <summary>
 /// Creates a TypeScript resource file (from an embedded '.ts' resource).
 /// </summary>
-public sealed class TypeScriptFileAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension
+[ReaDI]
+public sealed class TypeScriptFileAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension<TypeScriptFileAttribute>
 {
     /// <summary>
-    /// Initializes a new <see cref="TypeScriptFileAttributeImpl"/>.
+    /// Checks the resource path: it must end with ".ts".
     /// </summary>
     /// <param name="monitor">The monitor to use.</param>
-    /// <param name="attr">The attribute.</param>
-    /// <param name="type">The decorated type.</param>
-    public TypeScriptFileAttributeImpl( IActivityMonitor monitor, TypeScriptFileAttribute attr, Type type )
-        : base( attr, type )
+    /// <returns>True on success, false on error.</returns>
+    protected override bool OnInitialized( IActivityMonitor monitor )
     {
+        bool success = base.OnInitialized( monitor );
         if( string.IsNullOrWhiteSpace( Attribute.ResourcePath ) || !Attribute.ResourcePath.EndsWith( ".ts" ) )
         {
-            monitor.Error( $"[TypeScriptFile( \"{Attribute.ResourcePath}\" )] on '{type:N}': invalid resource path. It must end with \".ts\"." );
+            monitor.Error( $"[TypeScriptFile( \"{Attribute.ResourcePath}\" )] on '{Type:N}': invalid resource path. It must end with \".ts\"." );
+            success = false;
         }
+        return success;
     }
 
-    /// <summary>
-    /// Gets the attribute/
-    /// </summary>
-    public new TypeScriptFileAttribute Attribute => Unsafe.As<TypeScriptFileAttribute>( base.Attribute );
-
     /// <inheritdoc/>
-    protected internal override bool OnResPackageAvailable( IActivityMonitor monitor,
-                                                             TypeScriptContext context,
-                                                             TypeScriptGroupOrPackageAttributeImpl tsPackage,
-                                                             ResSpaceData spaceData,
-                                                             ResPackage package )
+    protected override bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                   TypeScriptContext context,
+                                                   TypeScriptGroupOrPackageAttributeImpl tsPackage,
+                                                   ResSpaceData spaceData,
+                                                   ResPackage package )
     {
         // There is currently no way to define a target path for a specific resource in resource container
         // (resource containers have no notion of "target folder").

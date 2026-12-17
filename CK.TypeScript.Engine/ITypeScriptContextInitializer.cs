@@ -7,7 +7,8 @@ using System.Collections.Generic;
 namespace CK.Setup;
 
 /// <summary>
-/// Initialization context provided to global <see cref="ITSCodeGeneratorFactory.CreateTypeScriptGenerator(IActivityMonitor, ITypeScriptContextInitializer)"/>.
+/// The initialization of a TypeScript target (implemented by <see cref="TypeScriptInitializer"/>, the builder that the
+/// engine handlers of the target take to add their global generators).
 /// This enables code generators to register new types (including types that happens to be <see cref="IPocoType"/>) that must be mapped
 /// to TypeScript.
 /// </summary>

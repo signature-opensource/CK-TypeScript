@@ -31,10 +31,6 @@ public interface ITSCodeGenerator
 
     /// <summary>
     /// Gets a no-op, empty code generator.
-    /// <para>
-    /// <see cref="ITSCodeGeneratorFactory.CreateTypeScriptGenerator(IActivityMonitor, ITypeScriptContextInitializer)"/> can return this
-    /// generator if nothing must be done.
-    /// </para>
     /// </summary>
     public static ITSCodeGenerator Empty => _empty;
 

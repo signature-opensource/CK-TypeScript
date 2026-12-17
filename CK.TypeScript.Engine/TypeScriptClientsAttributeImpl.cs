@@ -3,6 +3,7 @@ using CK.Core;
 using CK.Engine.ReaDI;
 using CK.TypeCache;
 using CK.TypeScript;
+using CK.TypeScript.CodeGen;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -150,17 +151,17 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     }
 
     /// <summary>
-    /// Selects the packages of each target of the App (the legacy package implementations, read from the legacy map).
+    /// Selects the packages of each target of the App (the package implementations of the types of the App, read from
+    /// the type cache: the engine handlers of the packages).
     /// </summary>
     /// <param name="monitor">The monitor.</param>
     /// <param name="app">The App.</param>
     /// <param name="clients">The targets of the App.</param>
-    /// <param name="legacy">The legacy map of the App (its attribute caches).</param>
     /// <returns>The selection, null on error.</returns>
     [ReaDI]
-    public TypeScriptPackageSelection? SelectPackages( IActivityMonitor monitor, AppGenContext app, TypeScriptClients clients, LegacyEngineMap legacy )
+    public TypeScriptPackageSelection? SelectPackages( IActivityMonitor monitor, AppGenContext app, TypeScriptClients clients )
     {
-        var allPackages = TypeScriptInitializer.GetAllPackages( monitor, legacy.EngineMap.AllTypesAttributesCache.Values );
+        var allPackages = TypeScriptInitializer.GetAllPackages( monitor, app.Group.ConfiguredTypes.AllTypes );
         if( allPackages == null ) return null;
         var space = TypeScriptInitializer.GetSpace( monitor, app.Group.TypeCache, allPackages );
         var selection = new Dictionary<string, TypeScriptPackageSelection.Target>();
@@ -245,7 +246,6 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     /// <param name="monitor">The monitor.</param>
     /// <param name="target">The target.</param>
     /// <param name="typeSystem">The locked Poco type system.</param>
-    /// <param name="legacy">The legacy map of the App (its attribute caches: the legacy attribute implementations).</param>
     /// <param name="selection">The selected packages.</param>
     /// <param name="layer">The serialization layer (absent without the Poco serialization).</param>
     /// <returns>The initializer, null on error.</returns>
@@ -253,7 +253,6 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     public TypeScriptInitializer? StartCode( IActivityMonitor monitor,
                                              TypeScriptGenContext target,
                                              IPocoTypeSystem typeSystem,
-                                             LegacyEngineMap legacy,
                                              TypeScriptPackageSelection selection,
                                              PocoSerializationLayer? layer = null )
     {
@@ -267,7 +266,6 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
                                              target,
                                              typeSystem.SetManager.AllExchangeable,
                                              isJsonHere ? layer : null,
-                                             legacy.EngineMap.AllTypesAttributesCache.Values,
                                              selection.Get( target.Configuration.Name ) );
     }
 
@@ -311,16 +309,25 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     public ResSpaceConfiguration? StartSpace( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptContext context ) => context.StartSpace( monitor );
 
     /// <summary>
-    /// Sorts the packages of the resource space of a target once its configuration is closed.
+    /// Sorts the packages of the resource space of a target once its configuration is closed (the packages register
+    /// themselves in it: <see cref="TypeScriptGroupOrPackageAttributeImpl.RegisterPackage"/>).
     /// </summary>
     [ReaDI]
     public ResSpaceData? Sort( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptContext context, Closed<ResSpaceConfiguration> space ) => context.Sort( monitor, space.Value );
 
     /// <summary>
-    /// Generates and publishes the TypeScript code of a target.
+    /// Exposes the TypeScript code of a target (<see cref="TypeScriptContext.Root"/>) once its resource space is sorted:
+    /// the engines of the target contribute to it (the packages: <see cref="TypeScriptGroupOrPackageAttributeImpl.GenerateCode"/>),
+    /// then it is published.
     /// </summary>
     [ReaDI]
-    public TypeScriptCode? Publish( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptContext context, ResSpaceData space ) => context.Publish( monitor );
+    public TypeScriptRoot OpenCode( TypeScriptGenContext target, TypeScriptContext context, ResSpaceData space ) => context.Root;
+
+    /// <summary>
+    /// Generates and publishes the TypeScript code of a target once the engines of the target have contributed to it.
+    /// </summary>
+    [ReaDI]
+    public TypeScriptCode? Publish( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptContext context, Closed<TypeScriptRoot> code ) => context.Publish( monitor );
 
     /// <summary>
     /// Creates the builder of the resource space of a target.
@@ -338,7 +345,7 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     [ReaDI]
     public void Install( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptContext context, ResSpaceData space, Closed<ResSpaceBuilder> builder, TypeScriptSaves saves )
     {
-        if( context.Install( monitor, space, builder.Value ) )
+        if( context.Install( monitor, builder.Value ) )
         {
             monitor.Info( "Deferring files save and target project integration." );
             saves._contexts.Add( context );

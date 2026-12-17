@@ -12,9 +12,9 @@ namespace CK.Setup;
 public sealed partial class TypeScriptContext // Less styles support.
 {
     // Collector for [AppStyleImportAttribute].
-    // This may be better hosted in an independent "AppStyleCollector" provided
-    // to AppStyleImportAttributeImpl.OnResPackageAvailable once CK-ReaDI exists
-    // but for the moment, this internal hook is fine.
+    // This may be better hosted in an independent "AppStyleCollector" (a builder of
+    // the target that AppStyleImportAttributeImpl would take) but for the moment,
+    // this internal hook is fine.
     PriorityQueue<EnsureImportLine, int>? _appStylesImport;
 
     /// <summary>
