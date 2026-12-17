@@ -13,6 +13,8 @@ export * from './CK/CrisLike/ICommandAuthNormal';
 export * from './CK/CrisLike/ICommandAuthUnsafe';
 export * from './CK/CrisLike/ICommandPart';
 export * from './CK/CrisLike/UbiquitousValues';
+export * from './CK/TypeScript/Tests/CrisLike/IBaseItemQuery';
+export * from './CK/TypeScript/Tests/CrisLike/ItemQuery';
 export * from './CK/TypeScript/Tests/TSTests/TestSerializationCommand';
 export * from './CK/TypeScript/Tests/TSTests/WithBigIntegerCommand';
 export * from './CK/TypeScript/Tests/TSTests/WithDecimalCommand';

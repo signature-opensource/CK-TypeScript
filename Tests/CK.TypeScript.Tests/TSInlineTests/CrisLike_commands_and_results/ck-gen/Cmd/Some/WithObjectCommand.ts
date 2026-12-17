@@ -10,7 +10,7 @@ import { CTSType } from '../../CK/Core/CTSType';
  * the device identifier.
  * Secondary definition that makes IWithObjectSpecializedAsPocoCommand return a ISuperResult.
  **/
-export class WithObjectCommand implements ICommandAuthDeviceId, ICommand<Result|undefined> {
+export class WithObjectCommand implements ICommandAuthDeviceId, ICommand<Result> {
 /**
  * The power of this command.
  **/
@@ -56,5 +56,5 @@ applyUbiquitousValues( command: any, a: any, o: any ) {
 }
 
 }
-readonly _brand!: ICommandAuthDeviceId["_brand"] & ICommand<Result|undefined>["_brand"] & {"15":any};
+readonly _brand!: ICommandAuthDeviceId["_brand"] & ICommand<Result>["_brand"] & {"17":any};
 }

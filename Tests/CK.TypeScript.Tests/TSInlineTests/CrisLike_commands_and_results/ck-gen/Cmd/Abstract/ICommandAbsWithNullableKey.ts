@@ -25,5 +25,5 @@ readonly keySet: ReadonlySet<{}>;
  * Gets a dictionary of key as objects.
  **/
 readonly keyDictionary: ReadonlyMap<string,{}>;
-readonly _brand: ICommandPart["_brand"] & {"26":any};
+readonly _brand: ICommandPart["_brand"] & {"28":any};
 }

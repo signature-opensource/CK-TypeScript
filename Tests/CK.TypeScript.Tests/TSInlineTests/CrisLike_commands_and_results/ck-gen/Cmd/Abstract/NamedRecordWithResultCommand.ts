@@ -61,5 +61,5 @@ applyUbiquitousValues( command: any, a: any, o: any ) {
 }
 
 }
-readonly _brand!: ICommand["_brand"] & ICommandAbsWithResult["_brand"] & {"7":any};
+readonly _brand!: ICommand["_brand"] & ICommandAbsWithResult["_brand"] & {"9":any};
 }

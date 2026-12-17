@@ -171,6 +171,8 @@ public partial class FullTSTests
             typeof( IResult ),
             typeof( ISuperResult ),
             typeof( IWithSecondaryCommand ),
+            // DeclaredResults: a family that narrows the result of its abstract base.
+            typeof( IItemQueryExt ),
             // AbstractCommands
             typeof( ICommandAbs ),
             typeof( IIntCommand ),

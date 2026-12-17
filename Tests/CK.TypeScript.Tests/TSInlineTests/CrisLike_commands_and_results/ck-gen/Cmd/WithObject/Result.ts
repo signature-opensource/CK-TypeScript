@@ -26,5 +26,5 @@ this.result = result ?? 0;
 this.superResult = superResult ?? "";
 CTSType["CK.TypeScript.Tests.CrisLike.IResult"].set( this );
 }
-readonly _brand!: IPoco["_brand"] & {"8":any};
+readonly _brand!: IPoco["_brand"] & {"10":any};
 }

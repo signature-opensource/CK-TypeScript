@@ -6,6 +6,7 @@ import { SimplestCommand } from '../../Cmd/Some/SimplestCommand';
 import { WithObjectCommand } from '../../Cmd/Some/WithObjectCommand';
 import { Result } from '../../Cmd/WithObject/Result';
 import { WithSecondaryCommand } from '../../Cmd/WithObject/WithSecondaryCommand';
+import { ItemQuery } from '../TypeScript/Tests/CrisLike/ItemQuery';
 import { IntCommand } from '../../Cmd/Abstract/IntCommand';
 import { StringCommand } from '../../Cmd/Abstract/StringCommand';
 import { NamedRecord } from '../../Cmd/Abstract/NamedRecord';
@@ -125,6 +126,16 @@ CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdWithSetter
 CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdAuto ),
 CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondary ),
 CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondaryAuto ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.IItemQuery": {
+name: "CK.TypeScript.Tests.CrisLike.IItemQuery",
+set( o: ItemQuery ): ItemQuery {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {return o;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new ItemQuery(
+ );
 },
 },
 "CK.TypeScript.Tests.CrisLike.ICommandAbs": {
@@ -410,6 +421,9 @@ name: "CK.CrisLike.ICommandAuthUnsafe",
 },
 "CK.CrisLike.ICommandPart": {
 name: "CK.CrisLike.ICommandPart",
+},
+"CK.TypeScript.Tests.CrisLike.IBaseItemQuery": {
+name: "CK.TypeScript.Tests.CrisLike.IBaseItemQuery",
 },
 "CK.CrisLike.ICommand<CK.TypeScript.Tests.CrisLike.ISuperResult>": {
 name: "CK.CrisLike.ICommand<CK.TypeScript.Tests.CrisLike.ISuperResult>",

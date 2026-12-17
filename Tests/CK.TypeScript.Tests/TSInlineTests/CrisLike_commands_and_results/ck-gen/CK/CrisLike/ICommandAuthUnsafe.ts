@@ -12,5 +12,5 @@ export interface ICommandAuthUnsafe extends ICommandPart {
  * current ~~!:IAuthenticationInfo.UnsafeUser~~.
  **/
 actorId: number;
-readonly _brand: ICommandPart["_brand"] & {"30":any};
+readonly _brand: ICommandPart["_brand"] & {"32":any};
 }

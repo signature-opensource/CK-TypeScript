@@ -8,5 +8,5 @@ export interface ICommandAuthDeviceId extends ICommandAuthUnsafe {
  * Gets or sets the device identifier.
  **/
 deviceId: string;
-readonly _brand: ICommandAuthUnsafe["_brand"] & {"29":any};
+readonly _brand: ICommandAuthUnsafe["_brand"] & {"31":any};
 }

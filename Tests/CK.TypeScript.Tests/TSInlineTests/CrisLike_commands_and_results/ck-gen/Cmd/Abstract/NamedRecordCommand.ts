@@ -54,5 +54,5 @@ applyUbiquitousValues( command: any, a: any, o: any ) {
 }
 
 }
-readonly _brand!: ICommand["_brand"] & ICommandAbs["_brand"] & {"6":any};
+readonly _brand!: ICommand["_brand"] & ICommandAbs["_brand"] & {"8":any};
 }

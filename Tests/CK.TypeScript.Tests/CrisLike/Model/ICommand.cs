@@ -15,9 +15,4 @@ public partial interface ICommand : IAbstractCommand
 /// </summary>
 public partial interface ICommand<out TResult> : IAbstractCommand
 {
-    /// <summary>
-    /// Trick to retrieve the nullability information of the generic parameter.
-    /// </summary>
-    [AutoImplementationClaim]
-    public static TResult TResultType => default!;
 }

@@ -402,4 +402,48 @@ public partial class CommandLikeTests
             }
             """ );
     }
+
+    [Test]
+    public async Task declared_results_reach_the_generated_TypeScript_Async()
+    {
+        var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
+        var tsTypes = new[] { typeof( IStringResultCommand ), typeof( INullableStringResultCommand ), typeof( INamedTupleResultCommand ), typeof( ITupleResultCommand ) };
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.Types.Add( tsTypes )
+                                       .Add( typeof( IAspNetCrisResult ),
+                                             typeof( IAspNetCrisResultError ),
+                                             typeof( IUbiquitousValues ),
+                                             typeof( FakeTypeScriptCrisCommandGenerator ) );
+        await engineConfig.RunSuccessfullyAsync();
+
+        var p = targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/CrisLike" );
+        File.ReadAllText( p.Combine( "StringResultCommand.ts" ) ).ShouldContain( "export class StringResultCommand implements ICommand<string> {" );
+        File.ReadAllText( p.Combine( "NullableStringResultCommand.ts" ) ).ShouldContain( "export class NullableStringResultCommand implements ICommand<string|undefined> {" );
+        File.ReadAllText( p.Combine( "TupleResultCommand.ts" ) ).ShouldContain( "export class TupleResultCommand implements ICommand<[number, string]> {" );
+        // A record with names uses the object syntax.
+        File.ReadAllText( p.Combine( "NamedTupleResultCommand.ts" ) ).ShouldContain( "export class NamedTupleResultCommand implements ICommand<{a: number, b: string}> {" );
+    }
+
+    [Test]
+    public async Task abstract_bases_carry_their_declared_results_Async()
+    {
+        var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
+        var tsTypes = new[] { typeof( IMyQuery ), typeof( IItemQueryExt ), typeof( IResult ) };
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.Types.Add( tsTypes )
+                                       .Add( typeof( IAspNetCrisResult ),
+                                             typeof( IAspNetCrisResultError ),
+                                             typeof( IUbiquitousValues ),
+                                             typeof( FakeTypeScriptCrisCommandGenerator ) );
+        await engineConfig.RunSuccessfullyAsync();
+
+        var p = targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/CrisLike" );
+        File.ReadAllText( p.Combine( "IBaseQuery.ts" ) ).ShouldContain( "extends ICommand<string>" );
+        File.ReadAllText( p.Combine( "MyQuery.ts" ) ).ShouldContain( "implements IBaseQuery {" );
+        File.ReadAllText( p.Combine( "IBaseItemQuery.ts" ) ).ShouldContain( "extends ICommand<Result|undefined>" );
+        // The family narrows the result of its abstract base: the generic instance is listed with its argument.
+        File.ReadAllText( p.Combine( "ItemQuery.ts" ) ).ShouldContain( "implements IBaseItemQuery, ICommand<Result> {" );
+    }
 }
