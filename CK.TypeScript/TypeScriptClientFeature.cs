@@ -8,8 +8,8 @@ namespace CK.TypeScript;
 /// A TypeScript framework ("NgApp", see <see cref="ITypeScriptFramework"/>) requires it; it requires no framework (a plain
 /// TypeScript project).
 /// <para>
-/// At run time it carries what the engine computed for the client: its <see cref="ProjectPath"/>, its <see cref="TypeFilterName"/>
-/// and its <see cref="Facts"/> (the facts of its TypeScript packages, contributed to the description of the client).
+/// At run time it carries what the engine computed for the client: its <see cref="ProjectPath"/> and its <see cref="Facts"/>
+/// (the facts of its TypeScript packages, contributed to the description of the client).
 /// </para>
 /// </summary>
 [PartyClientFeature( "TypeScript" )]
@@ -37,11 +37,6 @@ public sealed class TypeScriptClientFeature : ClientFeature
     /// otherwise (the engine writes it, "Clients/{Name}" when it is unknown).
     /// </summary>
     public NormalizedPath ProjectPath => Model.ProjectPath ?? $"Clients/{Client.Name}";
-
-    /// <summary>
-    /// Gets the name of the type set that the client exchanges with its host: "TypeScript{Name}" by default.
-    /// </summary>
-    public string TypeFilterName => Model.TypeFilterName ?? "TypeScript" + Client.Name;
 
     /// <summary>
     /// Gets the facts of the client: the union of the <c>[PartyClientFact]</c> of its selected TypeScript packages,

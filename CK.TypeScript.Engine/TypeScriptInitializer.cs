@@ -27,10 +27,21 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     readonly HashSet<TypeScriptGroupOrPackageAttributeImpl> _selected;
     readonly HashSet<ICachedType> _unselected;
     readonly IReadOnlySet<ICachedType> _space;
+    // The registered types that must be generated, with what registers them: the configuration of the client, the
+    // packages and the generators (EnsureRegister). The other ones are only configured ([TypeScriptType], a pattern).
+    readonly Dictionary<Type, string> _required;
+    // The types listed by the configuration of the client without TypeScript settings.
+    readonly HashSet<Type> _listedAlone;
+    string? _currentOrigin;
+    IPocoTypeSet? _restriction;
+    string? _restrictionDescription;
+    Func<IPocoType, string>? _restrictionFix;
     bool _closed;
 
     TypeScriptInitializer( TypeScriptGenContext target,
                            Dictionary<Type, RegisteredType> regTypes,
+                           Dictionary<Type, string> required,
+                           HashSet<Type> listedAlone,
                            IPocoTypeSet allExchangeableSet,
                            PocoSerializationLayer? serializationLayer,
                            TypeScriptIntegrationContext? integrationContext,
@@ -40,6 +51,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     {
         _target = target;
         _regTypes = regTypes;
+        _required = required;
+        _listedAlone = listedAlone;
         _globals = new List<ITSCodeGenerator>();
         _allExchangeableSet = allExchangeableSet;
         _serializationLayer = serializationLayer;
@@ -119,6 +132,37 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         _globals.Add( generator );
     }
 
+    /// <summary>
+    /// Restricts the Poco types of this target to a set: another engine defines it (the Cris frontier of the client). The
+    /// Poco types of the target are then exactly this set (without a restriction, they are the closure of the registered
+    /// ones):
+    /// <list type="bullet">
+    ///   <item>a Poco type that the configuration of the client, a package or a generator registers must be in it (an
+    ///   error otherwise; listed by the configuration without TypeScript settings, it is useless: a warning);</item>
+    ///   <item>a Poco type that only a <see cref="TypeScriptTypeAttribute"/> or a type name pattern configures is
+    ///   generated only when it is in it (its settings apply).</item>
+    /// </list>
+    /// </summary>
+    /// <param name="pocoTypes">The Poco types of the target.</param>
+    /// <param name="description">What the set is, for the messages ("the Cris frontier of the client 'App'").</param>
+    /// <param name="fix">Optional fix of a registered Poco type that is not in the set, appended to its error.</param>
+    public void RestrictPocoTypes( IPocoTypeSet pocoTypes, string description, Func<IPocoType, string>? fix = null )
+    {
+        Throw.CheckNotNullArgument( pocoTypes );
+        Throw.CheckNotNullOrWhiteSpaceArgument( description );
+        Throw.CheckState( "The initializer is closed.", !_closed );
+        Throw.CheckState( "The Poco types of the target are already restricted.", _restriction == null );
+        Throw.CheckArgument( "The set must belong to the Poco type system of the target.", pocoTypes.TypeSystem == PocoTypeSystem );
+        _restriction = pocoTypes;
+        _restrictionDescription = description;
+        _restrictionFix = fix;
+    }
+
+    /// <summary>
+    /// Gets the set to which the Poco types of this target are restricted (see <see cref="RestrictPocoTypes"/>).
+    /// </summary>
+    public IPocoTypeSet? PocoTypesRestriction => _restriction;
+
     /// <inheritdoc />
     public bool EnsureRegister( IActivityMonitor monitor,
                                 Type t,
@@ -126,6 +170,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                 Func<TypeScriptTypeAttribute?, TypeScriptTypeAttribute?>? attributeConfigurator = null )
     {
         Throw.CheckState( "The initializer is closed.", !_closed );
+        // The type must be generated: a package or a generator needs it.
+        _required.TryAdd( t, _currentOrigin ?? "a TypeScript code generator" );
         // If the type is already registered, applies the attributeConfigurator and updates the registration.
         if( _regTypes.TryGetValue( t, out RegisteredType regType ) )
         {
@@ -159,34 +205,69 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     }
 
     /// <summary>
-    /// Closes this initializer: computes the set of the Poco compliant types that must be handled in TypeScript from
-    /// <see cref="IPocoTypeSetManager.EmptyExchangeable"/> and the registered types (an allow list).
+    /// Gets the types that TypeScript can't generate: the FormattedString struct and the MCString and CodeString reference
+    /// types have no TypeScript implementation (at least for now), only the SimpleUserMessage (that is handled as any other
+    /// named record) is TypeScript compliant. The UserMessage is accepted: it is mapped to the SimpleUserMessage type.
+    /// <para>
+    /// A set of Poco types for TypeScript excludes them (with the types that require them): see <see cref="RestrictPocoTypes"/>.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<Type> NotGeneratedTypes { get; } = [typeof( FormattedString ), typeof( MCString ), typeof( CodeString )];
+
+    /// <summary>
+    /// Closes this initializer: computes the set of the Poco compliant types that must be handled in TypeScript. Without a
+    /// restriction (see <see cref="RestrictPocoTypes"/>), it is the closure of the registered types from
+    /// <see cref="IPocoTypeSetManager.EmptyExchangeable"/> (an allow list), minus the <see cref="NotGeneratedTypes"/>.
     /// </summary>
     /// <param name="monitor">The monitor.</param>
-    /// <returns>The TypeScript exchangeable set.</returns>
-    internal IPocoTypeSet Close( IActivityMonitor monitor )
+    /// <returns>The TypeScript exchangeable set, null on error.</returns>
+    internal IPocoTypeSet? Close( IActivityMonitor monitor )
     {
         _closed = true;
+        if( _restriction != null ) return CloseRestricted( monitor, _restriction );
         IPocoTypeSystem typeSystem = _allExchangeableSet.TypeSystem;
-        var emptyExchangeableSet = typeSystem.SetManager.EmptyExchangeable;
-        // We exclude the FormattedString structs and the MCString and CodeString reference types
-        // because there are no TypeScript implementation for them (at least for now), only the SimpleUserMessage
-        // (that will be handled as any other named record) is TypeScript compliant.
-        //
-        // The UserMessage is accepted: we map it to the SimpleUserMessage type.
-        if( Configuration.TypeFilterName != "None" )
+        var include = _regTypes.Values.Select( r => r.PocoType ).Where( p => p != null );
+        var exclude = NotGeneratedTypes.Select( typeSystem.FindByType ).Where( t => t != null );
+        var tsExchangeable = typeSystem.SetManager.EmptyExchangeable.IncludeAndExclude( include!, exclude! );
+        monitor.Info( $"Registered {tsExchangeable.NonNullableTypes.Count} exchangeable Poco types (out of {_regTypes.Count} types to register)." );
+        return tsExchangeable;
+    }
+
+    IPocoTypeSet? CloseRestricted( IActivityMonitor monitor, IPocoTypeSet restriction )
+    {
+        bool success = true;
+        List<Type>? notInSet = null;
+        foreach( var (type, reg) in _regTypes )
         {
-            var include = _regTypes.Values.Select( r => r.PocoType ).Where( p => p != null );
-            var exclude = (new[] { typeSystem.FindByType( typeof( FormattedString ) ),
-                                   typeSystem.FindByType( typeof( MCString ) ),
-                                   typeSystem.FindByType( typeof( CodeString ) ),
-                                }).Where( t => t != null );
-            var tsExchangeable = emptyExchangeableSet.IncludeAndExclude( include!, exclude! );
-            monitor.Info( $"Registered {tsExchangeable.NonNullableTypes.Count} exchangeable Poco types (out of {_regTypes.Count} types to register)." );
-            return tsExchangeable;
+            if( reg.PocoType == null ) continue;
+            bool isInSet = restriction.Contains( reg.PocoType );
+            if( _required.TryGetValue( type, out var origin ) )
+            {
+                if( !isInSet )
+                {
+                    var fix = _restrictionFix?.Invoke( reg.PocoType );
+                    monitor.Error( $"The Poco type '{reg.PocoType.CSharpName}' is registered by {origin} but it is not in {_restrictionDescription}.{(fix != null ? " " + fix : null)}" );
+                    success = false;
+                }
+                else if( _listedAlone.Contains( type ) )
+                {
+                    monitor.Warn( $"The Poco type '{reg.PocoType.CSharpName}' is listed by {origin} without TypeScript settings: it is useless, {_restrictionDescription} brings it." );
+                }
+            }
+            else if( !isInSet )
+            {
+                // Only configured (a [TypeScriptType], a type name pattern): it is generated only when it is in the set.
+                (notInSet ??= new List<Type>()).Add( type );
+            }
         }
-        monitor.Info( $"No exchangeable Poco types will be considered because TypeFilterName is \"None\"." );
-        return emptyExchangeableSet;
+        if( !success ) return null;
+        if( notInSet != null )
+        {
+            foreach( var t in notInSet ) _regTypes.Remove( t );
+            monitor.Trace( $"Ignored {notInSet.Count} configured Poco types that are not in {_restrictionDescription}: '{notInSet.Select( t => t.ToCSharpName() ).Concatenate( "', '" )}'." );
+        }
+        monitor.Info( $"The {restriction.NonNullableTypes.Count} exchangeable Poco types are {_restrictionDescription}." );
+        return restriction;
     }
 
     /// <summary>
@@ -201,7 +282,9 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                    TypeScriptPackageSelection.Target selection )
     {
         var configuration = target.Configuration;
-        if( BuildRegTypesFromConfiguration( monitor, configuration, target.ClientSet, allExchangeableSet, out var regTypes )
+        var required = new Dictionary<Type, string>();
+        var listedAlone = new HashSet<Type>();
+        if( BuildRegTypesFromConfiguration( monitor, configuration, target.ClientSet, allExchangeableSet, required, listedAlone, out var regTypes )
             // The types that the client's set excludes are ignored.
             && BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.Members ), allExchangeableSet )
             && ApplySelection( monitor, target, allExchangeableSet, regTypes, selection )
@@ -209,6 +292,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         {
             var i = new TypeScriptInitializer( target,
                                                regTypes,
+                                               required,
+                                               listedAlone,
                                                allExchangeableSet,
                                                serializationLayer,
                                                integrationContext,
@@ -225,9 +310,13 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                 TypeScriptTargetConfiguration configuration,
                                                 TypeSetConfiguration clientSet,
                                                 IPocoTypeSet allExchangeableSet,
+                                                Dictionary<Type, string> required,
+                                                HashSet<Type> listedAlone,
                                                 out Dictionary<Type, RegisteredType> registeredTypes )
     {
         registeredTypes = new Dictionary<Type, RegisteredType>();
+        var typesOrigin = $"the \"{TypeScriptAppBuilderContributor.FeatureName}:{nameof( TypeScriptClientConfiguration.Types )}\" of the client '{configuration.Name}'";
+        var setOrigin = $"the type set \"Types\" of the client '{configuration.Name}'";
         using( monitor.OpenInfo( $"Building TypeScriptAttribute for {configuration.Types.Count + configuration.GlobTypes.Count} Type configurations." ) )
         {
             bool success = true;
@@ -251,6 +340,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                 if( success )
                 {
                     registeredTypes.Add( type, new RegisteredType( null, pocoType, attr ) );
+                    required.Add( type, typesOrigin );
+                    if( attr == null ) listedAlone.Add( type );
                 }
             }
             // The exchangeable Pocos listed by the type set of the client are registered (the Types of the TypeScript
@@ -267,6 +358,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                     continue;
                 }
                 registeredTypes.Add( type, new RegisteredType( null, pocoType, null ) );
+                required.Add( type, setOrigin );
+                listedAlone.Add( type );
             }
             return success;
         }
@@ -368,7 +461,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     // A package is not a TypeScript type: the packages are never registered types (a package with a TypeScript type
     // configuration is an error).
     // The type name patterns (the GlobTypes) register the exchangeable Poco compliant types of the client's type set that
-    // they match (the packages that they match are roots of the selection).
+    // they match (the packages that they match are roots of the selection). They are not required: when the Poco types
+    // are restricted, only the ones of the set are generated (with the pattern's Folder).
     static bool ApplySelection( IActivityMonitor monitor,
                                 TypeScriptGenContext target,
                                 IPocoTypeSet allExchangeableSet,
@@ -447,8 +541,10 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
             bool success = true;
             foreach( var p in _packages )
             {
+                _currentOrigin = $"the TypeScript package '{p.DecoratedType:C}'";
                 success &= p.HandleRegisterTypeScriptTypeAttributes( monitor, this );
             }
+            _currentOrigin = null;
             return success;
         }
     }

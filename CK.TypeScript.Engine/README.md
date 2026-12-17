@@ -21,8 +21,8 @@ engine handlers (CK.Engine.ReaDI). In each App:
   (its request path and its `DevServerPort`).
 - `CheckTargets` checks the closed targets (see the rules in
   [CK.TypeScript](../CK.TypeScript/README.md#the-typescript-clients)): a target project per client, a valid name, the
-  `DevServerPort` of a client application, unique request paths, `DevServerPort` and `TypeFilterName`, at most one
-  default client application. Its `TypeScriptClients` holds the targets: the [`TypeScriptGenContext`](TypeScriptGenContext.cs)
+  `DevServerPort` of a client application, unique request paths and `DevServerPort`, at most one default client
+  application. Its `TypeScriptClients` holds the targets: the [`TypeScriptGenContext`](TypeScriptGenContext.cs)
   scopes, whose types are the members of the type set of their client.
 - `SelectPackages` selects the packages of each target (the `TypeScriptPackageSelection`, see
   [CK.TypeScript](../CK.TypeScript/README.md#selecting-the-packages-of-a-client)). The TypeScript space of the App (its
@@ -38,8 +38,8 @@ Then each target runs its stages, each one a product of the target:
 
 | Action | Product |
 |---|---|
-| `StartCode` | The [`TypeScriptInitializer`](TypeScriptInitializer.cs) (a builder): the registered types (the configured ones, the `[TypeScriptType]` and `ITSCodeGeneratorType` of the members of the client's type set, the `[RegisterTypeScriptType]` of the selected packages), the packages and the global generators, that the engine handlers that take the initializer add (`TypeScriptInitializer.AddGlobalGenerator`). |
-| `CreateContext` | The `TypeScriptContext`, from the closed initializer. When CK.Poco.Exc.Json is in the App, the `TypeFilterName` of the client (unless `"None"`) is registered as an exchangeable runtime filter of its set of Poco types. The code starts: Yarn, the standard types, `ITSCodeGenerator.StartCodeGeneration`. |
+| `StartCode` | The [`TypeScriptInitializer`](TypeScriptInitializer.cs) (a builder): the registered types (the configured ones, the `[TypeScriptType]` and `ITSCodeGeneratorType` of the members of the client's type set, the `[RegisterTypeScriptType]` of the selected packages), the packages and the global generators, that the engine handlers that take the initializer add (`TypeScriptInitializer.AddGlobalGenerator`); one of them can restrict the Poco types of the target (`TypeScriptInitializer.RestrictPocoTypes`: the Cris frontier of the client). |
+| `CreateContext` | The `TypeScriptContext`, from the closed initializer: its set of Poco types (see [CK.TypeScript](../CK.TypeScript/README.md#the-poco-types-of-a-client)) and, when CK.Poco.Exc.Json is in the App, their JSON names. No run time filter is registered (the engine of a restriction registers its own one). The code starts: Yarn, the standard types, `ITSCodeGenerator.StartCodeGeneration`. |
 | `StartSpace` | The `ResSpaceConfiguration` (a builder): the resource space. The selected packages register themselves in it (see [below](#typescript-packages-and-their-resources)), the unselected ones are registered as optional packages. |
 | `Sort` | The `ResSpaceData`: the registered types are resolved and the packages sorted. |
 | `OpenCode` | The `TypeScriptRoot` (a builder, `TypeScriptContext.Root`): the code to which the engine handlers of the target contribute; the packages and their extensions generate their code, in the order of the resource space. |

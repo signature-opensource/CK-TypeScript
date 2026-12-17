@@ -90,7 +90,7 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
         }
         foreach( var c in configurations )
         {
-            // The Name is an identifier (it is used in a folder, a TypeFilterName and a request path).
+            // The Name is an identifier (it is used in a folder, a request path and the name of a run time filter).
             if( !IsValidName( c.Name ) )
             {
                 monitor.Error( $"Invalid TypeScript client name '{c.Name}': it must contain only letters and digits and start with a letter." );
@@ -99,12 +99,6 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
             if( c.Kind != ClientKind.None && c.DevServerPort is not (> 0 and <= 65535) )
             {
                 monitor.Error( $"The TypeScript client '{c.Name}' is a client application: it requires a DevServerPort (between 1 and 65535)." );
-                success = false;
-            }
-            // This test is important: the TypeFilterName MUST be "None" or start with "TypeScript".
-            if( c.TypeFilterName != "None" && !c.TypeFilterName.StartsWith( "TypeScript" ) )
-            {
-                monitor.Error( $"Invalid TypeFilterName '{c.TypeFilterName}' of the TypeScript client '{c.Name}': it must be \"None\" or start with \"TypeScript\"." );
                 success = false;
             }
         }
@@ -123,12 +117,6 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
         if( defaults.Count > 1 )
         {
             monitor.Error( $"The {app} has more than one default client application: '{defaults.Select( c => c.Name ).Concatenate( "', '" )}'." );
-            success = false;
-        }
-        // The TypeFilterName is registered (as an ExchangeableRuntimeFilter): each set of types must be uniquely identified.
-        foreach( var g in configurations.Where( c => c.TypeFilterName != "None" ).GroupBy( c => c.TypeFilterName, StringComparer.OrdinalIgnoreCase ).Where( g => g.Count() > 1 ) )
-        {
-            monitor.Error( $"The TypeScript clients '{g.Select( c => c.Name ).Concatenate( "', '" )}' of {app} have the same TypeFilterName \"{g.Key}\": they identify different sets of types for the serialization layer." );
             success = false;
         }
         // The type set of each client (named after it).
@@ -256,8 +244,7 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
                                              TypeScriptPackageSelection selection,
                                              PocoSerializationLayer? layer = null )
     {
-        // The JSON names and the runtime filter require the Json serialization: "JSON is here" when the App contains
-        // its support type.
+        // The JSON names require the Json serialization: "JSON is here" when the App contains its support type.
         Throw.DebugAssert( typeof( CommonPocoJsonSupport ).Assembly.GetName().Name == "CK.Poco.Exc.Json" );
         bool isJsonHere = layer != null
                           && target.App.Group.TypeCache.Find( typeof( CommonPocoJsonSupport ) ) is { } json
@@ -271,32 +258,31 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
 
     /// <summary>
     /// Creates the <see cref="TypeScriptContext"/> of a target once its initializer is closed: the TypeScript exchangeable
-    /// set (registered as a runtime filter in the serialization layer when the Json serialization is here), its names.
+    /// set and its JSON names (when the Json serialization is here). The TypeScript engine registers no run time filter:
+    /// the engine that restricts the Poco types of the target (see <see cref="TypeScriptInitializer.RestrictPocoTypes"/>)
+    /// registers its own one.
     /// </summary>
     /// <param name="monitor">The monitor.</param>
     /// <param name="target">The target.</param>
     /// <param name="initializer">The closed initializer.</param>
-    /// <param name="layer">The serialization layer (the runtime filters are registered before it is closed).</param>
     /// <returns>The context, null on error.</returns>
     [ReaDI]
     public TypeScriptContext? CreateContext( IActivityMonitor monitor,
                                              TypeScriptGenContext target,
-                                             Closed<TypeScriptInitializer> initializer,
-                                             PocoSerializationLayer? layer = null )
+                                             Closed<TypeScriptInitializer> initializer )
     {
         var i = initializer.Value;
         var tsSet = i.Close( monitor );
+        if( tsSet == null ) return null;
         // The JSON names of the TypeScript exchangeable set (a dedicated name map when the sets differ: this cannot be a
         // subset of the names because of anonymous record names that expose their fields).
         IPocoTypeNameMap? names = null;
         var serialization = i.SerializationLayer;
-        if( serialization != null && target.Configuration.TypeFilterName != "None" )
+        if( serialization != null )
         {
             names = tsSet.SameContentAs( i.AllExchangeableSet )
                         ? serialization.SerializableNames
                         : serialization.SerializableNames.Clone( tsSet );
-            // Regardless of whether it is the same as AllExchangeable or a sub set, the ExchangeableRuntimeFilter is registered.
-            if( !serialization.RegisterExchangeableRuntimeFilter( monitor, target.Configuration.TypeFilterName, tsSet ) ) return null;
         }
         var context = new TypeScriptContext( i, tsSet, names );
         return context.StartCode( monitor ) ? context : null;

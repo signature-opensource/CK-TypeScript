@@ -39,7 +39,7 @@ public class MultipleTypeScriptTests
         var binPath = engineConfig.FirstBinPath;
         binPath.Assemblies.Add( "CK.TS.JsonGraphSerializer" );
         binPath.Types.Add( typeof( ISamplePoco ), typeof( BringAxiosPackageAsDependency ), typeof( BringRxJSPackageAsPeerDependency ) );
-        // Two clients (their TypeFilterName are "TypeScriptC1" and "TypeScriptC2"), with the default IntegrationMode (Inline).
+        // Two clients, with the default IntegrationMode (Inline).
         binPath.EnsureTypeScriptClient( "C1", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C1";
         binPath.EnsureTypeScriptClient( "C2", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C2";
 

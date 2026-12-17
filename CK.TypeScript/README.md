@@ -79,7 +79,6 @@ The model of the feature is all `[Compile]`: the build reads it, the run time ge
 | Key | Default | |
 |---|---|---|
 | `TargetProjectPath` | `{ProjectPath}/Clients/{client name}` | Absolute or relative to the `BasePath` of the engine configuration; a final `ck-gen` is removed. Each client of an App has its own. |
-| `TypeFilterName` | `TypeScript{client name}` | The name of the set of Poco types that the client exchanges: `"None"` (no serialization) or a name that starts with `"TypeScript"`, unique in the App. |
 | `IntegrationMode` | `Inline` | `CKGenIntegrationMode`: how the `ck-gen/` folder is integrated in the target project. |
 | `InstallYarn` | `AutoUpgrade` | `YarnInstallOption`. |
 | `AutoInstallJest` | `true` | |
@@ -130,15 +129,17 @@ packages and groups of its set:
   not a resource group, like the service that handles an attribute of the package, is never a package).
 
 Only the selected packages are handled: their resources and transformers, and the types they register
-(`[RegisterTypeScriptType]`) that define the set of Poco types this client exchanges. The other packages are known by
-the resource space as dropped optional packages: a transformer that targets one of them is ignored.
+(`[RegisterTypeScriptType]`: the types that their code needs, see [below](#the-poco-types-of-a-client)). The other
+packages are known by the resource space as dropped optional packages: a transformer that targets one of them is
+ignored.
 
 An entry of the `Types` of the "TypeScript" section is a type (it is generated: it must have a TypeScript generator),
 with its TypeScript settings (`{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`), or a type
 name pattern: `"Type, Assembly"` where each part is an exact name or a prefix followed by a `*`
 (`"Acme.Front.*, Acme.Front"`, `"*, Acme.Commands"`). A pattern doesn't demand a TypeScript generator for each type it
-matches: it selects among the client's types the exchangeable Poco compliant types (they are registered) and the
-packages (they are listed), and ignores the other ones. It can only configure the `Folder` of the registered types.
+matches: it selects among the client's types the exchangeable Poco compliant types (they are registered; when the Poco
+types of the client are restricted, it only configures the ones of the set) and the packages (they are listed), and
+ignores the other ones. It can only configure the `Folder` of the registered types.
 
 ```jsonc
 "MiniApp": {
@@ -231,10 +232,33 @@ export enum DemoEnum {
 ```
 In the `ck-gen/TheFolder/DemoEnum.ts` file of the target project path.
 
+## The Poco types of a client
+
+The generated Poco types of a client (their TypeScript and their serialization) are a set of exchangeable Poco types:
+
+- **By default, the closure of the registered Poco types:** the ones of the `Types` of its "TypeScript" section and of
+  its type set, the `[TypeScriptType]` of the members of its type set, the `[RegisterTypeScriptType]` of its selected
+  packages and the types that the code generators register (`ITypeScriptContextInitializer.EnsureRegister`). The
+  FormattedString, MCString and CodeString types have no TypeScript implementation: they leave the set, with the types
+  that require them (`TypeScriptInitializer.NotGeneratedTypes`).
+- **When another engine restricts them** (`TypeScriptInitializer.RestrictPocoTypes`), exactly the given set. This is
+  the Cris frontier of a client whose App serves `/.cris` (CK.Cris.AspNet): what the client can send and receive is a
+  security matter, written in its configuration, never deduced from the TypeScript. Then:
+  - a Poco type that the configuration of the client, a selected package or a code generator registers must be in the
+    set (an error otherwise, the engine of the restriction says how to fix it); listed by the configuration of the
+    client without TypeScript settings, it is useless (a warning);
+  - a Poco type that only a `[TypeScriptType]` or a type name pattern configures is generated only when it is in the
+    set: its settings apply.
+
+The TypeScript engine registers no run time filter for this set: the engine of the restriction registers its own one
+(the Cris frontier of the client).
+
 ## The [TypeScriptType] attribute
 
 A `TypeScriptTypeAttribute` on interfaces, classes or structs configures the generation (target folder, file name and TypeScript type name)
-and requests a code generation for it (but does not provide a generator).
+and requests a code generation for it (but does not provide a generator). For a Poco type, the request holds only when
+the Poco types of the client are not restricted (see [above](#the-poco-types-of-a-client)): a package whose code needs a
+Poco type registers it (`[RegisterTypeScriptType]`).
 
 Actual generators are either global [ITSCodeGenerator](../CK.TypeScript.Engine/ITSCodeGenerator.cs) or bound
 to a type [ITSCodeGeneratorType](../CK.TypeScript.Engine/ITSCodeGeneratorType.cs)

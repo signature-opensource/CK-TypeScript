@@ -198,13 +198,4 @@ public class ClientConfigurationTests
         AddClient( engineConfig, "Other", "/other", 4200 );
         await engineConfig.GetFailedAutomaticServicesAsync( "The client applications 'App', 'Other' of App 'First' have the same DevServerPort 4200." );
     }
-
-    [Test]
-    public async Task the_TypeFilterNames_are_unique_Async()
-    {
-        var engineConfig = CreateConfiguration();
-        AddClient( engineConfig, "App" )["TypeFilterName"] = "TypeScriptSame";
-        AddClient( engineConfig, "Other" )["TypeFilterName"] = "TypeScriptSame";
-        await engineConfig.GetFailedAutomaticServicesAsync( "The TypeScript clients 'App', 'Other' of App 'First' have the same TypeFilterName \"TypeScriptSame\": they identify different sets of types for the serialization layer." );
-    }
 }

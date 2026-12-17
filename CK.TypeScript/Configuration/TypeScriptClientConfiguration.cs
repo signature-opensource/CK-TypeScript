@@ -72,12 +72,6 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     public IReadOnlyList<string>? ActiveCultures { get; init; }
 
     /// <summary>
-    /// Gets the name of the type filter of the client: "TypeScript{Name}" by default.
-    /// </summary>
-    [Compile]
-    public string? TypeFilterName { get; init; }
-
-    /// <summary>
     /// Gets the paths of the barrels (the "index.ts" files) to generate, relative to the "ck-gen" folder.
     /// </summary>
     [Compile]

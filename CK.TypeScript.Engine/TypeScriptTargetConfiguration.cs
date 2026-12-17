@@ -32,7 +32,6 @@ public sealed class TypeScriptTargetConfiguration
                                             IReadOnlyList<TypeScriptTypeGlobConfiguration> globTypes,
                                             NormalizedCultureInfo defaultCulture,
                                             IReadOnlySet<NormalizedCultureInfo> activeCultures,
-                                            string typeFilterName,
                                             CKGenIntegrationMode integrationMode,
                                             string? defaultTypeScriptVersion,
                                             YarnInstallOption installYarn,
@@ -53,7 +52,6 @@ public sealed class TypeScriptTargetConfiguration
         GlobTypes = globTypes;
         DefaultCulture = defaultCulture;
         ActiveCultures = activeCultures;
-        TypeFilterName = typeFilterName;
         IntegrationMode = integrationMode;
         DefaultTypeScriptVersion = defaultTypeScriptVersion;
         InstallYarn = installYarn;
@@ -141,12 +139,6 @@ public sealed class TypeScriptTargetConfiguration
     /// Gets the active cultures (they contain the <see cref="DefaultCulture"/>).
     /// </summary>
     public IReadOnlySet<NormalizedCultureInfo> ActiveCultures { get; }
-
-    /// <summary>
-    /// Gets the name of the runtime filter of the exchangeable Poco types of this client: "TypeScript{Name}" by default,
-    /// "None" to generate no Poco type.
-    /// </summary>
-    public string TypeFilterName { get; }
 
     /// <summary>
     /// Gets the integration mode (<see cref="CKGenIntegrationMode.Inline"/> by default).
@@ -301,7 +293,6 @@ public sealed class TypeScriptTargetConfiguration
                                                   globTypes,
                                                   defaultCulture,
                                                   activeCultures,
-                                                  m.TypeFilterName ?? "TypeScript" + name,
                                                   m.IntegrationMode ?? CKGenIntegrationMode.Inline,
                                                   m.DefaultTypeScriptVersion,
                                                   m.InstallYarn ?? YarnInstallOption.AutoUpgrade,

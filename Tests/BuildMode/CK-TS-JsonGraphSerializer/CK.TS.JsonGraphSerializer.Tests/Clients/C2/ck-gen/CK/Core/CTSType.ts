@@ -8,7 +8,6 @@ export const SymCTS = Symbol.for("CK.CTSType");
  * is a (basic) part of validation.
  */
 export const CTSType : any = {
-    get typeFilterName(): string {return "TypeScriptC2"; },
     toTypedJson( o: any ) : [string,unknown]|null {
         if( o == null ) return null;
         const t = o[SymCTS];

@@ -12,7 +12,7 @@ public static partial class TSTestHelperExtensions
 {
     /// <summary>
     /// The name of the client that <see cref="EnsureTypeScriptConfigurationAspect(BinPathConfiguration, NormalizedPath, Type[])"/>
-    /// declares: its TypeFilterName is "TypeScript" (the default filter of "/.cris").
+    /// declares.
     /// </summary>
     public const string DefaultClientName = "Client";
 
@@ -85,8 +85,9 @@ public static partial class TSTestHelperExtensions
     ///   <item>The configuration of the AppContext of the run (<see cref="EngineTestHelperExtensions.EnsureAppContextConfiguration(EngineConfiguration)"/>)
     ///   gets a party ("AppIdentity", unless the test declares one) and its client ("Local:PartyClient:{clientName}")
     ///   with its "TypeScript" section.</item>
-    ///   <item>The BinPath gets the client's type set (named after the client) whose types are the <paramref name="tsTypes"/>
-    ///   (its roots), and the types that read the client (<see cref="PartyComponentDirectory"/> and <see cref="TypeScriptClientFeatureDriver"/>).</item>
+    ///   <item>The BinPath gets the client's type set (named after the client) whose types are the TypeScript packages and
+    ///   groups among the <paramref name="tsTypes"/> (its roots), the other <paramref name="tsTypes"/> (the set would register
+    ///   its Pocos), and the types that read the client (<see cref="PartyComponentDirectory"/> and <see cref="TypeScriptClientFeatureDriver"/>).</item>
     ///   <item>The <paramref name="tsTypes"/> are also the "Types" of the "TypeScript" section: they are generated.</item>
     /// </list>
     /// </summary>
@@ -110,7 +111,13 @@ public static partial class TSTestHelperExtensions
             clientSet = new TypeSetConfiguration( clientName );
             binPath.AddTypeSet( clientSet );
         }
-        clientSet.Types.UnionWith( tsTypes );
+        // A package restricts the packages of the client (a root of its set); the other types are members of the set when
+        // they are in the BinPath (in the set, a Poco would be registered by the set: useless with a frontier).
+        foreach( var t in tsTypes )
+        {
+            if( t.GetCustomAttributes( inherit: false ).OfType<ITypeScriptGroupOrPackageAttribute>().Any() ) clientSet.Types.Add( t );
+            else binPath.Types.Add( t );
+        }
         // The App of the BinPath: "App" for the single App, "Apps:{Name}" otherwise (the BinPaths must be added first).
         var appContext = binPath.Owner.EnsureAppContextConfiguration();
         var app = binPath.Owner.BinPaths.Count == 1
@@ -121,10 +128,6 @@ public static partial class TSTestHelperExtensions
         var client = Ensure( Ensure( Ensure( identity, "Local" ), PartyClientConfiguration.FeatureName ), clientName );
         var ts = new JsonObject();
         client[TypeScriptAppBuilderContributor.FeatureName] = ts;
-        if( clientName == DefaultClientName )
-        {
-            ts[nameof( TypeScriptClientConfiguration.TypeFilterName )] = "TypeScript";
-        }
         if( tsTypes.Length > 0 )
         {
             ts[nameof( TypeScriptClientConfiguration.Types )] = new JsonArray( tsTypes.Select( t => (JsonNode?)new JsonObject { ["Name"] = t.GetWeakAssemblyQualifiedName() } ).ToArray() );
@@ -138,6 +141,51 @@ public static partial class TSTestHelperExtensions
             o[key] = e;
             return e;
         }
+    }
+
+    /// <summary>
+    /// Gives a frontier to the client of this "TypeScript" section: its "Cris" client feature (CK.Cris.AspNet: the App must
+    /// contain it, an unknown client feature is an error). Every client that gets the TypeScript of the Cris commands needs
+    /// one: its Poco types are the ones of its frontier.
+    /// <para>
+    /// The Pocos (<see cref="IPoco"/>) listed without TypeScript settings by the "Types" of this section are removed: the
+    /// frontier brings them (they would be useless).
+    /// </para>
+    /// </summary>
+    /// <param name="typeScript">The "TypeScript" section of a client.</param>
+    /// <param name="frontier">
+    /// The frontier: "AllExchangeable" (its public commands), "None" (the protocol only), a named frontier or a list of
+    /// assembly qualified names and globs ("*, Assembly").
+    /// </param>
+    /// <returns>This section.</returns>
+    public static JsonObject EnsureCrisFrontier( this JsonObject typeScript, params string[] frontier )
+    {
+        Throw.CheckNotNullArgument( typeScript );
+        var client = typeScript.Parent as JsonObject;
+        Throw.CheckArgument( "This must be the \"TypeScript\" section of a client.", client != null );
+        client["Cris"] = new JsonObject
+        {
+            ["Frontier"] = frontier.Length switch
+            {
+                0 => "AllExchangeable",
+                1 => frontier[0],
+                _ => new JsonArray( frontier.Select( f => (JsonNode?)f ).ToArray() )
+            }
+        };
+        if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is JsonArray types )
+        {
+            foreach( var alone in types.OfType<JsonObject>()
+                                       .Where( o => o.Count == 1
+                                                    && (string?)o["Name"] is string n
+                                                    && Type.GetType( n, throwOnError: false ) is Type t
+                                                    && typeof( IPoco ).IsAssignableFrom( t ) )
+                                       .ToList() )
+            {
+                types.Remove( alone );
+            }
+            if( types.Count == 0 ) typeScript.Remove( nameof( TypeScriptClientConfiguration.Types ) );
+        }
+        return typeScript;
     }
 
     /// <summary>
