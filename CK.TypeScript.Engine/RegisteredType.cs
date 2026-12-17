@@ -20,7 +20,7 @@ public readonly struct RegisteredType
     /// <summary>
     /// Gets the attribute that configures the TSType. This is null if the type:
     /// <list type="bullet">
-    /// <item>Doesn't appear in the <see cref="TypeScriptBinPathAspectConfiguration.Types"/> configuration or appears with a null attribute.</item>
+    /// <item>Doesn't appear in the <see cref="TypeScriptTargetConfiguration.Types"/> configuration or appears with a null attribute.</item>
     /// <item>And has only one or more attribute that implement <see cref="ITSCodeGeneratorType"/> type specific generators.</item>
     /// </list>
     /// </summary>

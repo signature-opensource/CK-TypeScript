@@ -16,7 +16,7 @@ namespace CK.TypeScript;
 /// <para>
 /// This attribute must decorate a <c>[TypeScriptPackage]</c> (or a specialization). When two packages declare different
 /// ranges for the same selector, kind and name, the versions are merged like the versions of the libraries (the more
-/// specific range wins, non overlapping ranges are an error unless <see cref="TypeScriptAspectConfiguration.IgnoreVersionsBound"/>
+/// specific range wins, non overlapping ranges are an error unless <see cref="CK.TypeScript.TypeScriptClientConfiguration.IgnoreVersionsBound"/>
 /// is set); when a range is not a version range (a protocol, a tag), the last declaration in the topological order of the
 /// packages wins.
 /// </para>

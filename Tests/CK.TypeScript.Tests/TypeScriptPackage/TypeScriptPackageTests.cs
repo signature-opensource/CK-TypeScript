@@ -23,8 +23,7 @@ public class TypeScriptPackageTests
     {
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
         engineConfig.FirstBinPath.Types.Add( typeof( SomeBuggyPackage ) );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
 
         await engineConfig.GetFailedAutomaticServicesAsync( """
                     TypeScript package 'CK.TypeScript.Tests.TypeScriptPackageTests.SomeBuggyPackage' is decorated with more than one [TypeScriptPackage] or specialized attribute:

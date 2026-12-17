@@ -7,9 +7,9 @@ namespace CK.TypeScript;
 /// <summary>
 /// The configuration model of the "TypeScript" client feature (<see cref="TypeScriptClientFeature"/>): what every
 /// TypeScript client needs to be built, whatever its framework ("NgApp" adds its web build). Its values are
-/// <see cref="ConfigurationLevel.Compile"/>: the App builder reads them from the feature's section of the client
-/// ("Local:PartyClient:{Name}:TypeScript"), the TypeScript contributor makes them the <see cref="TypeScriptBinPathAspectConfiguration"/>
-/// of the client, and the run time gets them from the generated code.
+/// <see cref="ConfigurationLevel.Compile"/>: the TypeScript engine reads them from the feature's section of the client
+/// ("Local:PartyClient:{Name}:TypeScript"): each client that has the feature is a TypeScript target of its App. The run
+/// time gets them from the generated code.
 /// <para>
 /// Two values are written by the engine, never by the configuration: <see cref="ProjectPath"/> and <see cref="Facts"/>.
 /// </para>
@@ -17,8 +17,8 @@ namespace CK.TypeScript;
 public sealed class TypeScriptClientConfiguration : IConfigurationModel
 {
     /// <summary>
-    /// Gets the TypeScript target project path that contains the "ck-gen" folder: "{ProjectPath}/Clients/{Name}" by default
-    /// (see <see cref="TypeScriptBinPathAspectConfiguration.TargetProjectPath"/>).
+    /// Gets the TypeScript target project path that contains the "ck-gen" folder: "{ProjectPath}/Clients/{Name}" by default.
+    /// It can be absolute or relative to the base path of the engine (a final "ck-gen" part is removed).
     /// </summary>
     [Compile]
     public string? TargetProjectPath { get; init; }
@@ -84,8 +84,32 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     public IReadOnlyList<string>? Barrels { get; init; }
 
     /// <summary>
-    /// Gets the TypeScript settings of types of the client (the type set of the client says which types it has: these
-    /// settings only configure their TypeScript).
+    /// Gets the version bounds of the external libraries (npm package names to npm version ranges): they override the
+    /// ones that the code declares (see <see cref="TypeScriptImportLibraryAttribute"/>). A library that the code imports
+    /// without a version must be configured here. "*", "" and "&gt;=0.0.0-0" accept any version: the latest one is
+    /// installed when the library is not installed.
+    /// </summary>
+    [Compile]
+    public IReadOnlyDictionary<string, string>? LibraryVersions { get; init; }
+
+    /// <summary>
+    /// Gets whether the version bounds that the code declares for the same library can be incompatible: when true, the
+    /// greatest version wins; when false (the default), incompatible bounds are an error.
+    /// </summary>
+    [Compile]
+    public bool? IgnoreVersionsBound { get; init; }
+
+    /// <summary>
+    /// Gets whether the documentation of the generated code is generated (defaults to true).
+    /// </summary>
+    [Compile]
+    public bool? GenerateDocumentation { get; init; }
+
+    /// <summary>
+    /// Gets the types that the client generates, with their TypeScript settings: a type (it must have a TypeScript
+    /// generator), a TypeScript package (a root of the packages of the client) or a type name pattern (it registers the
+    /// exchangeable Poco types and lists the packages that it matches among the types of the client; it can only configure
+    /// the <see cref="TypeScriptTypeConfiguration.Folder"/>). The type set of the client says which types it has.
     /// </summary>
     [Compile]
     public IReadOnlyList<TypeScriptTypeConfiguration>? Types { get; init; }

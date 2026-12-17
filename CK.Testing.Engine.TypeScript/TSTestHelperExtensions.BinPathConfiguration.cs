@@ -1,18 +1,24 @@
+using CK.AppIdentity;
 using CK.Core;
 using CK.Setup;
 using CK.TypeScript;
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 
 namespace CK.Testing;
 
 public static partial class TSTestHelperExtensions
 {
     /// <summary>
-    /// Ensures that a <see cref="TypeScriptAspect"/> is available in <see cref="EngineConfiguration.Aspects"/> and that
-    /// this <see cref="BinPathConfiguration"/> contains a <see cref="TypeScriptBinPathAspectConfiguration"/> configured
-    /// for the <paramref name="targetProjectPath"/>.
+    /// The name of the client that <see cref="EnsureTypeScriptConfigurationAspect(BinPathConfiguration, NormalizedPath, Type[])"/>
+    /// declares: its TypeFilterName is "TypeScript" (the default filter of "/.cris").
+    /// </summary>
+    public const string DefaultClientName = "Client";
+
+    /// <summary>
+    /// Declares the <see cref="DefaultClientName"/> TypeScript client of the App of this BinPath, configured for the
+    /// <paramref name="targetProjectPath"/> (see <see cref="EnsureTypeScriptConfigurationAspect(BinPathConfiguration, string, NormalizedPath, Type[])"/>).
     /// </summary>
     /// <param name="binPath">This BinPath configuration to configure.</param>
     /// <param name="targetProjectPath">
@@ -20,54 +26,162 @@ public static partial class TSTestHelperExtensions
     /// the other similar methods.
     /// </param>
     /// <param name="tsTypes">The types to generate in TypeScript.</param>
-    /// <returns>The configured <see cref="TypeScriptBinPathAspectConfiguration"/>.</returns>
-    public static TypeScriptBinPathAspectConfiguration EnsureTypeScriptConfigurationAspect( this BinPathConfiguration binPath,
-                                                                                            NormalizedPath targetProjectPath,
-                                                                                            params Type[] tsTypes )
+    /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
+    public static JsonObject EnsureTypeScriptConfigurationAspect( this BinPathConfiguration binPath,
+                                                                  NormalizedPath targetProjectPath,
+                                                                  params Type[] tsTypes )
     {
-        Throw.CheckNotNullArgument( binPath );
-        binPath.Owner?.EnsureAspect<TypeScriptAspectConfiguration>();
-        var tsBinPathAspect = binPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        return ApplyTestConfiguration( tsBinPathAspect, targetProjectPath, tsTypes );
+        return EnsureTypeScriptConfigurationAspect( binPath, DefaultClientName, targetProjectPath, tsTypes );
     }
 
     /// <summary>
-    /// Applies the options driven by <paramref name="targetProjectPath"/> to this <see cref="TypeScriptBinPathAspectConfiguration"/>.
+    /// Declares a TypeScript client of the App of this BinPath (see <see cref="EnsureTypeScriptClient(BinPathConfiguration, string, Type[])"/>)
+    /// configured for the <paramref name="targetProjectPath"/>: its path drives the test mode (a "TSGeneratedOnly" target doesn't
+    /// install Yarn nor Jest and has no integration).
     /// </summary>
-    /// <param name="tsBinPathAspect">This configuration.</param>
+    /// <param name="binPath">This BinPath configuration to configure.</param>
+    /// <param name="clientName">The client name (letters and digits, starting with a letter).</param>
     /// <param name="targetProjectPath">
     /// Obtained from <see cref="GetTypeScriptInlineTargetProjectPath(IMonitorTestHelper, string?)"/> or one of
     /// the other similar methods.
     /// </param>
     /// <param name="tsTypes">The types to generate in TypeScript.</param>
-    /// <returns>This configuration.</returns>
-    public static TypeScriptBinPathAspectConfiguration ApplyTestConfiguration( this TypeScriptBinPathAspectConfiguration tsBinPathAspect,
-                                                                               NormalizedPath targetProjectPath,
-                                                                               Type[] tsTypes )
+    /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
+    public static JsonObject EnsureTypeScriptConfigurationAspect( this BinPathConfiguration binPath,
+                                                                  string clientName,
+                                                                  NormalizedPath targetProjectPath,
+                                                                  params Type[] tsTypes )
     {
-        Throw.CheckArgument( targetProjectPath.Parts.Count > 2 );
-        var testMode = targetProjectPath.Parts[^2] switch
+        // The target path is (or is below) a path that the TestHelper methods give.
+        var mode = targetProjectPath.Parts.LastOrDefault( p => p is "TSGeneratedOnly" or "TSInlineTests" );
+        var testMode = mode switch
         {
             "TSGeneratedOnly" => GenerateMode.GenerateOnly,
             "TSInlineTests" => GenerateMode.Inline,
             _ => Throw.ArgumentException<GenerateMode>( nameof( targetProjectPath ), $"""
                                                         Unsupported target project path: '{targetProjectPath}'.
-                                                        $"The target path must be obtained with TestHelper methods:
+                                                        The target path must be obtained with TestHelper methods (or be below such a path):
                                                         - GetTypeScriptGeneratedOnlyTargetProjectPath()
-                                                        - GetTypeScriptInlineTargetProjectPath() 
+                                                        - GetTypeScriptInlineTargetProjectPath()
                                                         """ )
         };
-        tsBinPathAspect.TargetProjectPath = targetProjectPath;
+        var ts = EnsureTypeScriptClient( binPath, clientName, tsTypes );
+        ts[nameof( TypeScriptClientConfiguration.TargetProjectPath )] = targetProjectPath.Path;
         if( testMode == GenerateMode.GenerateOnly )
         {
-            tsBinPathAspect.AutoInstallJest = false;
-            tsBinPathAspect.InstallYarn = YarnInstallOption.None;
-            tsBinPathAspect.IntegrationMode = CKGenIntegrationMode.None;
+            ts[nameof( TypeScriptClientConfiguration.AutoInstallJest )] = false;
+            ts[nameof( TypeScriptClientConfiguration.InstallYarn )] = nameof( YarnInstallOption.None );
+            ts[nameof( TypeScriptClientConfiguration.IntegrationMode )] = nameof( CKGenIntegrationMode.None );
         }
-        tsBinPathAspect.Types.Clear();
-        tsBinPathAspect.Types.AddRange( tsTypes.Select( t => new KeyValuePair<Type,TypeScriptTypeAttribute?>( t, null ) ) );
-        return tsBinPathAspect;
+        return ts;
     }
 
+    /// <summary>
+    /// Declares a TypeScript client of the App of this BinPath: there is no TypeScript without a client (the targets are
+    /// the clients of the root party of the App that have the "TypeScript" client feature). The client's "TypeScript"
+    /// section is reset: the test configures it (its "TargetProjectPath" defaults to "Clients/{clientName}" in the
+    /// ProjectPath of the BinPath).
+    /// <list type="bullet">
+    ///   <item>The configuration of the AppContext of the run (<see cref="EngineTestHelperExtensions.EnsureAppContextConfiguration(EngineConfiguration)"/>)
+    ///   gets a party ("AppIdentity", unless the test declares one) and its client ("Local:PartyClient:{clientName}")
+    ///   with its "TypeScript" section.</item>
+    ///   <item>The BinPath gets the client's type set (named after the client) whose types are the <paramref name="tsTypes"/>
+    ///   (its roots), and the types that read the client (<see cref="PartyComponentDirectory"/> and <see cref="TypeScriptClientFeatureDriver"/>).</item>
+    ///   <item>The <paramref name="tsTypes"/> are also the "Types" of the "TypeScript" section: they are generated.</item>
+    /// </list>
+    /// </summary>
+    /// <param name="binPath">This BinPath configuration to configure.</param>
+    /// <param name="clientName">The client name (letters and digits, starting with a letter).</param>
+    /// <param name="tsTypes">The types to generate in TypeScript.</param>
+    /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
+    public static JsonObject EnsureTypeScriptClient( this BinPathConfiguration binPath, string clientName, params Type[] tsTypes )
+    {
+        Throw.CheckNotNullArgument( binPath );
+        Throw.CheckNotNullOrWhiteSpaceArgument( clientName );
+        Throw.CheckArgument( "The BinPath must belong to an engine configuration.", binPath.Owner != null );
+        // The types that read the clients: the directory of the party components (its engine checks the party and
+        // reads its clients) and the driver of the "TypeScript" client feature (the TypeScript engine).
+        binPath.Types.Add( typeof( PartyComponentDirectory ) );
+        binPath.Types.Add( typeof( TypeScriptClientFeatureDriver ) );
+        // The type set of the client.
+        var clientSet = binPath.FindTypeSet( clientName );
+        if( clientSet == null )
+        {
+            clientSet = new TypeSetConfiguration( clientName );
+            binPath.AddTypeSet( clientSet );
+        }
+        clientSet.Types.UnionWith( tsTypes );
+        // The App of the BinPath: "App" for the single App, "Apps:{Name}" otherwise (the BinPaths must be added first).
+        var appContext = binPath.Owner.EnsureAppContextConfiguration();
+        var app = binPath.Owner.BinPaths.Count == 1
+                    ? Ensure( appContext, "App" )
+                    : Ensure( Ensure( appContext, "Apps" ), binPath.Name );
+        var identity = Ensure( app, "AppIdentity" );
+        identity["FullName"] ??= "Test/$TypeScriptTest";
+        var client = Ensure( Ensure( Ensure( identity, "Local" ), PartyClientConfiguration.FeatureName ), clientName );
+        var ts = new JsonObject();
+        client[TypeScriptAppBuilderContributor.FeatureName] = ts;
+        if( clientName == DefaultClientName )
+        {
+            ts[nameof( TypeScriptClientConfiguration.TypeFilterName )] = "TypeScript";
+        }
+        if( tsTypes.Length > 0 )
+        {
+            ts[nameof( TypeScriptClientConfiguration.Types )] = new JsonArray( tsTypes.Select( t => (JsonNode?)new JsonObject { ["Name"] = t.GetWeakAssemblyQualifiedName() } ).ToArray() );
+        }
+        return ts;
 
+        static JsonObject Ensure( JsonObject o, string key )
+        {
+            if( o[key] is JsonObject e ) return e;
+            e = new JsonObject();
+            o[key] = e;
+            return e;
+        }
+    }
+
+    /// <summary>
+    /// Adds the TypeScript settings of a type to this "TypeScript" section of a client (its "Types").
+    /// </summary>
+    /// <param name="typeScript">The "TypeScript" section of a client.</param>
+    /// <param name="type">The type.</param>
+    /// <param name="settings">The TypeScript settings of the type (none: the type is generated with its default settings).</param>
+    /// <returns>This section.</returns>
+    public static JsonObject AddType( this JsonObject typeScript, Type type, TypeScriptTypeAttribute? settings = null )
+    {
+        Throw.CheckNotNullArgument( type );
+        return AddType( typeScript, type.GetWeakAssemblyQualifiedName()!, settings );
+    }
+
+    /// <summary>
+    /// Adds the TypeScript settings of a type or a type name pattern to this "TypeScript" section of a client (its "Types").
+    /// An existing entry with the same name is replaced.
+    /// </summary>
+    /// <param name="typeScript">The "TypeScript" section of a client.</param>
+    /// <param name="name">The assembly qualified type name or a type name pattern.</param>
+    /// <param name="settings">The TypeScript settings (only the Folder for a pattern).</param>
+    /// <returns>This section.</returns>
+    public static JsonObject AddType( this JsonObject typeScript, string name, TypeScriptTypeAttribute? settings = null )
+    {
+        Throw.CheckNotNullArgument( typeScript );
+        Throw.CheckNotNullOrWhiteSpaceArgument( name );
+        if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is not JsonArray types )
+        {
+            types = new JsonArray();
+            typeScript[nameof( TypeScriptClientConfiguration.Types )] = types;
+        }
+        var existing = types.FirstOrDefault( t => t is JsonObject o && (string?)o["Name"] == name );
+        if( existing != null ) types.Remove( existing );
+        var e = new JsonObject { ["Name"] = name };
+        if( settings != null )
+        {
+            if( settings.TypeName != null ) e["TypeName"] = settings.TypeName;
+            if( settings.Folder != null ) e["Folder"] = settings.Folder;
+            if( settings.FileName != null ) e["FileName"] = settings.FileName;
+            if( settings.SameFileAs != null ) e["SameFileAs"] = settings.SameFileAs.GetWeakAssemblyQualifiedName();
+            if( settings.SameFolderAs != null ) e["SameFolderAs"] = settings.SameFolderAs.GetWeakAssemblyQualifiedName();
+        }
+        types.Add( e );
+        return typeScript;
+    }
 }

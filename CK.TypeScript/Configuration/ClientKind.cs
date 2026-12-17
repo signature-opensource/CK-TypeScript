@@ -1,7 +1,7 @@
 namespace CK.Setup;
 
 /// <summary>
-/// Whether a <see cref="TypeScriptBinPathAspectConfiguration"/> is a client application served by its host.
+/// Whether a TypeScript target (a client) is a client application served by its host.
 /// </summary>
 public enum ClientKind
 {
@@ -19,7 +19,7 @@ public enum ClientKind
 
     /// <summary>
     /// A client application served by its host under "/{kebab-name}" (the configuration's
-    /// <see cref="TypeScriptBinPathAspectConfiguration.Name"/> in kebab case).
+    /// the client name in kebab case).
     /// </summary>
     App
 }

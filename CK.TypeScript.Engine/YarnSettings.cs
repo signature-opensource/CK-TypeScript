@@ -124,7 +124,7 @@ public sealed class YarnSettings
     /// <param name="monitor">The monitor to use.</param>
     /// <param name="extensions">The extensions in the topological order of the packages.</param>
     /// <param name="resolutions">The resolutions in the topological order of the packages.</param>
-    /// <param name="ignoreVersionsBound">See <see cref="TypeScriptAspectConfiguration.IgnoreVersionsBound"/>.</param>
+    /// <param name="ignoreVersionsBound">See <see cref="TypeScriptTargetConfiguration.IgnoreVersionsBound"/>.</param>
     /// <returns>The settings or null on error.</returns>
     internal static YarnSettings? Create( IActivityMonitor monitor,
                                           IEnumerable<(YarnPackageExtensionAttribute Attr, string Source)> extensions,

@@ -270,10 +270,7 @@ public class YarnSettingsTests
     {
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
         engineConfig.FirstBinPath.Types.Add( types );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        var ts = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        ts.TargetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath( "YarnSettingsErrors" );
-        ts.IntegrationMode = CKGenIntegrationMode.None;
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath( "YarnSettingsErrors" ) );
         return engineConfig;
     }
 

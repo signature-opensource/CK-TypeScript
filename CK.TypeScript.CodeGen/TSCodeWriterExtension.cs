@@ -432,7 +432,7 @@ public static class TSCodeWriterExtensions
         }
         string? docValuePrefix = null;
         var xDoc = @this.File.Root.DocBuilder.GenerateDocumentation
-                    ? XmlDocumentationReader.GetXmlDocumentation( monitor, enumType.Assembly, @this.File.Folder.Root.Memory )
+                    ? XmlDocumentationReader.GetXmlDocumentation( monitor, enumType.Assembly, @this.File.Folder.Root.XmlDocumentationCache )
                     : null;
         if( xDoc != null )
         {

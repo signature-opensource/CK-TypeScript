@@ -77,7 +77,6 @@ public class EnumAndCommentTests
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
 
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 
@@ -135,7 +134,6 @@ public class EnumAndCommentTests
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         TestHelper.CleanupFolder( targetProjectPath );
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 
@@ -191,7 +189,6 @@ public class EnumAndCommentTests
         var output = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         TestHelper.CleanupFolder( output );
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 
@@ -264,7 +261,6 @@ public class EnumAndCommentTests
         var output = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         TestHelper.CleanupFolder( output );
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 
@@ -336,7 +332,6 @@ public class EnumAndCommentTests
         var output = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         TestHelper.CleanupFolder( output );
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 
@@ -372,7 +367,6 @@ public class EnumAndCommentTests
         var output = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         TestHelper.CleanupFolder( output );
         var ctx = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                      pascalCase: false,
                                       generateDocumentation: true,
                                       ignoreVersionsBound: false );
 

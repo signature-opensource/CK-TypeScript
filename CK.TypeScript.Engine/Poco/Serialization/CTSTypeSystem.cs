@@ -41,7 +41,7 @@ public sealed partial class CTSTypeSystem
              * is a (basic) part of validation.
              */
             export const CTSType : any = {
-                get typeFilterName(): string {return "{{context.BinPathConfiguration.TypeFilterName}}"; },
+                get typeFilterName(): string {return "{{context.Configuration.TypeFilterName}}"; },
                 toTypedJson( o: any ) : [string,unknown]|null {
                     if( o == null ) return null;
                     const t = o[SymCTS];

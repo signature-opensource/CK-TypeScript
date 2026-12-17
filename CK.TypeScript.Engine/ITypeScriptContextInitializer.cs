@@ -1,7 +1,6 @@
-using CK.Core;
-using CK.Setup.PocoJson;
-using CK.TypeScript;
 using CK.TypeScript.Engine;
+using CK.Core;
+using CK.TypeScript;
 using System;
 using System.Collections.Generic;
 
@@ -20,9 +19,9 @@ public interface ITypeScriptContextInitializer
     IPocoTypeSet AllExchangeableSet { get; }
 
     /// <summary>
-    /// Gets the Json serialization service if Json serialization is available.
+    /// Gets the serialization layer if Json serialization is available.
     /// </summary>
-    IPocoJsonSerializationServiceEngine? JsonSerialization { get; }
+    PocoSerializationLayer? SerializationLayer { get; }
 
     /// <summary>
     /// Gets the Poco type system.
@@ -58,8 +57,8 @@ public interface ITypeScriptContextInitializer
                          bool mustBePocoType,
                          Func<TypeScriptTypeAttribute?, TypeScriptTypeAttribute?>? attributeConfigurator = null );
 
-    /// <inheritdoc cref="TypeScriptContext.BinPathConfiguration"/>
-    TypeScriptBinPathAspectConfiguration BinPathConfiguration { get; }
+    /// <inheritdoc cref="TypeScriptContext.Configuration"/>
+    TypeScriptTargetConfiguration Configuration { get; }
 
     /// <inheritdoc cref="TypeScriptContext.IntegrationContext"/>
     TypeScriptIntegrationContext? IntegrationContext { get; }
@@ -68,13 +67,4 @@ public interface ITypeScriptContextInitializer
     /// Gets the TypeScript packages.
     /// </summary>
     IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> Packages { get; }
-
-    /// <summary>
-    /// Gets the initial object mapping for <see cref="TypeScriptContext.Root"/> folder's memory.
-    /// <para>
-    /// This can be used to store extensions to the <see cref="TypeScriptContext"/> that should be exposed
-    /// by extension methods.
-    /// </para>
-    /// </summary>
-    IDictionary<object, object?> RootMemory { get; }
 }

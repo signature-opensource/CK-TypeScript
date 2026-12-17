@@ -18,12 +18,11 @@ namespace CK.TypeScript.CodeGen;
 /// </summary>
 public sealed partial class TypeScriptRoot
 {
-    IDictionary<object, object?>? _memory;
+    readonly Dictionary<object, object?> _xmlDocumentationCache;
     readonly TSTypeManager _tsTypes;
     readonly LibraryManager _libraryManager;
     readonly DocumentationBuilder _docBuilder;
     readonly TypeScriptFolder _root;
-    readonly bool _pascalCase;
     readonly bool _reflectTS;
 
     // TSTypeBuilder support.
@@ -38,10 +37,8 @@ public sealed partial class TypeScriptRoot
     /// External library name to version mapping to use.
     /// This dictionary must use the <see cref="StringComparer.OrdinalIgnoreCase"/> as its <see cref="ImmutableDictionary{TKey, TValue}.KeyComparer"/>.
     /// </param>
-    /// <param name="pascalCase">Whether PascalCase identifiers should be generated instead of camelCase.</param>
     /// <param name="generateDocumentation">Whether documentation should be generated.</param>
     /// <param name="ignoreVersionsBound">True to ignore npm version bound conflicts. See <see cref="LibraryManager.IgnoreVersionsBound"/>.</param>
-    /// <param name="memory">Optional <see cref="Memory"/>. When let to null, this will be instanntiated on demand.</param>
     /// <param name="reflectTS">True to generate TSType map.</param>
     /// <param name="decimalLibraryName">
     /// Support library for decimal. If <see cref="decimal"/> is used, we default to use https://github.com/MikeMcl/decimal.js-light
@@ -52,29 +49,20 @@ public sealed partial class TypeScriptRoot
     /// </para>
     /// </param>
     public TypeScriptRoot( ImmutableDictionary<string, SVersionBound> libraryVersionConfiguration,
-                           bool pascalCase,
                            bool generateDocumentation,
                            bool ignoreVersionsBound,
-                           IDictionary<object, object?>? memory = null,
                            bool reflectTS = false,
                            string decimalLibraryName = "decimal.js-light" )
     {
         Throw.CheckArgument( libraryVersionConfiguration.IsEmpty || libraryVersionConfiguration.KeyComparer == StringComparer.OrdinalIgnoreCase );
         _libraryManager = new LibraryManager( libraryVersionConfiguration, decimalLibraryName, ignoreVersionsBound );
-        _pascalCase = pascalCase;
-        _memory = memory;
+        _xmlDocumentationCache = new Dictionary<object, object?>();
         _reflectTS = reflectTS;
         _docBuilder = new DocumentationBuilder( withStars: true, generateDoc: generateDocumentation );
         _root = new TypeScriptFolder( this );
         _tsTypes = new TSTypeManager( this );
         _hiddenRoot = new TypeScriptFolder( this );
     }
-
-    /// <summary>
-    /// Gets whether PascalCase identifiers should be generated instead of camelCase.
-    /// This is used by <see cref="ToIdentifier(string)"/>.
-    /// </summary>
-    public bool PascalCase => _pascalCase;
 
     /// <summary>
     /// Gets whether TSType map must be generated.
@@ -259,14 +247,10 @@ public sealed partial class TypeScriptRoot
     public LibraryManager LibraryManager => _libraryManager;
 
     /// <summary>
-    /// Gets a shared memory for this root that all <see cref="TypeScriptFolder"/>
-    /// and <see cref="TypeScriptFile"/> can use.
+    /// Gets the cache of the XML documentation of the assemblies (the memory of the <c>XmlDocumentationReader</c>):
+    /// each documentation file is read once per root.
     /// </summary>
-    /// <remarks>
-    /// This is better not to use this directly: hiding this shared storage behind extension methods
-    /// is recommended (and it is even better to not use this at all).
-    /// </remarks>
-    public IDictionary<object, object?> Memory => _memory ??= new Dictionary<object, object?>();
+    public IDictionary<object, object?> XmlDocumentationCache => _xmlDocumentationCache;
 
     /// <summary>
     /// Publishes all files into a <see cref="ITypeScriptPublishTarget"/>.
@@ -295,25 +279,11 @@ public sealed partial class TypeScriptRoot
     }
 
     /// <summary>
-    /// Ensures that an identifier follows the <see cref="PascalCase"/> configuration.
-    /// Only the first character is handled.
+    /// Ensures that an identifier is camelCased (<see cref="JsonNamingPolicy.CamelCase"/>): camel case is the rule on the
+    /// TypeScript side.
     /// </summary>
     /// <param name="name">The identifier.</param>
     /// <returns>A formatted identifier.</returns>
-    public string ToIdentifier( string name ) => ToIdentifier( name, PascalCase );
-
-    /// <summary>
-    /// Ensures that an identifier follows the C# PascalCase xor camelCase convention.
-    /// When <paramref name="pascalCase"/> is false, <see cref="JsonNamingPolicy.CamelCase"/> is used.
-    /// </summary>
-    /// <param name="name">The identifier.</param>
-    /// <param name="pascalCase">The target casing.</param>
-    /// <returns>A formatted identifier.</returns>
-    public static string ToIdentifier( string name, bool pascalCase )
-    {
-        return pascalCase
-                ? name
-                : JsonNamingPolicy.CamelCase.ConvertName( name );
-    }
+    public string ToIdentifier( string name ) => JsonNamingPolicy.CamelCase.ConvertName( name );
 
 }

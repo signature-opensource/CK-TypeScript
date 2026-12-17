@@ -6,14 +6,14 @@ namespace CK.TypeScript;
 
 /// <summary>
 /// Decorates a <see cref="TypeScriptPackage"/> to declare an embedded resource '.ts' file with
-/// exported <see cref="TypeNames"/> that will be generated in the <see cref="TypeScriptBinPathAspectConfiguration.TargetCKGenPath"/> folder.
+/// exported <see cref="TypeNames"/> that will be generated in the "ck-gen" folder of the target project.
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
 public sealed class TypeScriptFileAttribute : ContextBoundDelegationAttribute
 {
     /// <summary>
     /// Initializes a new TypeScriptFileAttribute with a .ts file embedded as resources
-    /// that must be copied in the <see cref="TypeScriptBinPathAspectConfiguration.TargetCKGenPath"/> folder.
+    /// that must be copied in the "ck-gen" folder of the target project.
     /// </summary>
     /// <param name="resourcePath">
     /// The embedded file name or path relative to the <see cref="TypeScriptPackage"/> folder.

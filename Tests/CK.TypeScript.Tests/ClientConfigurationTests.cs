@@ -1,12 +1,14 @@
 using CK.AppIdentity;
 using CK.Core;
+using CK.Engine.ReaDI;
 using CK.Setup;
 using CK.Testing;
-using Microsoft.Extensions.DependencyInjection;
+using CK.TypeCache;
 using NUnit.Framework;
 using Shouldly;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using static CK.Testing.MonitorTestHelper;
 
@@ -14,85 +16,98 @@ using static CK.Testing.MonitorTestHelper;
 
 namespace CK.TypeScript.Tests;
 
+/// <summary>
+/// A web build for the tests (the role of "NgApp"): the "FakeApp" key of a client (its "RequestPath" and
+/// "DevServerPort") makes it a client application.
+/// </summary>
+[FakeClientApplication]
+public sealed class FakeClientApplicationEngine { }
+
+[System.AttributeUsage( System.AttributeTargets.Class, AllowMultiple = false, Inherited = false )]
+public sealed class FakeClientApplicationAttribute : EngineAttribute
+{
+    public FakeClientApplicationAttribute()
+        : base( "CK.TypeScript.Tests.FakeClientApplicationAttributeImpl, CK.TypeScript.Tests" )
+    {
+    }
+}
+
+[ReaDI]
+public sealed class FakeClientApplicationAttributeImpl : EngineAttributeImpl<ICachedType, FakeClientApplicationAttribute>
+{
+    [ReaDI]
+    public void CompleteTargets( AppGenContext app, TypeScriptTargets targets )
+    {
+        foreach( var t in targets.Targets )
+        {
+            if( t.ClientSection.TryGetSection( "FakeApp" ) is { } s )
+            {
+                targets.SetClientApplication( t, s["RequestPath"] ?? "/" + t.Name, s["DevServerPort"] is string p ? int.Parse( p ) : null );
+            }
+        }
+    }
+}
+
 [TestFixture]
 public class ClientConfigurationTests
 {
-    [Test]
-    public void the_Name_drives_the_TypeFilterName_and_the_RequestPath()
+    // The path of the "TypeScript" section of a client of the root party in the host's configuration.
+    static string SectionOf( string client ) => $"AppIdentity:Local:PartyClient:{client}:TypeScript";
+
+    // A client with "IntegrationMode": "None" (and a client application when requestPath is not null).
+    static JsonObject AddClient( EngineConfiguration engineConfig, string name, string? requestPath = null, int? devServerPort = null, params System.Type[] types )
     {
-        var c = new TypeScriptBinPathAspectConfiguration();
-        c.TypeFilterName.ShouldBe( "TypeScript" );
-        c.RequestPath.ShouldBeNull();
-
-        c.Name = "MiniApp";
-        c.TypeFilterName.ShouldBe( "TypeScriptMiniApp" );
-        // Kind is None: not served.
-        c.RequestPath.ShouldBeNull();
-        c.Kind = ClientKind.App;
-        c.RequestPath.ShouldBe( "/mini-app" );
-        c.Kind = ClientKind.DefaultApp;
-        c.RequestPath.ShouldBe( "/" );
-        // An explicit RequestPath sets the Kind.
-        c.RequestPath = "/admin";
-        c.Kind.ShouldBe( ClientKind.App );
-        c.RequestPath.ShouldBe( "/admin" );
-        c.RequestPath = "/";
-        c.Kind.ShouldBe( ClientKind.DefaultApp );
-
-        // An explicit TypeFilterName wins.
-        c.TypeFilterName = "TypeScriptOther";
-        c.TypeFilterName.ShouldBe( "TypeScriptOther" );
+        var root = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
+        var ts = engineConfig.FirstBinPath.EnsureTypeScriptClient( name, types );
+        ts["TargetProjectPath"] = root.AppendPart( name ).Path;
+        ts["IntegrationMode"] = "None";
+        ts["InstallYarn"] = "None";
+        ts["AutoInstallJest"] = false;
+        if( requestPath != null )
+        {
+            engineConfig.FirstBinPath.Types.Add( typeof( FakeClientApplicationEngine ) );
+            var app = new JsonObject { ["RequestPath"] = requestPath };
+            if( devServerPort != null ) app["DevServerPort"] = devServerPort.Value;
+            var client = (JsonObject)engineConfig.EnsureAppContextConfiguration()["App"]!["AppIdentity"]!["Local"]!["PartyClient"]![name]!;
+            client["FakeApp"] = app;
+        }
+        return ts;
     }
 
     [Test]
-    public async Task a_named_configuration_targets_Clients_Name_Async()
+    public async Task a_client_targets_Clients_Name_by_default_Async()
     {
         var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
         engineConfig.FirstBinPath.ProjectPath = projectPath;
         // The generated sources must not be written in the test project (they would be compiled by it).
         engineConfig.FirstBinPath.GenerateSourceFiles = false;
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        var ts = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        ts.Name = "MiniApp";
-        ts.Kind = ClientKind.App;
-        ts.DevServerPort = 4201;
-        ts.IntegrationMode = CKGenIntegrationMode.None;
+        var ts = AddClient( engineConfig, "MiniApp" );
+        ts.Remove( "TargetProjectPath" );
         await engineConfig.RunSuccessfullyAsync();
 
-        ts.TargetProjectPath.ShouldBe( projectPath.Combine( "Clients/MiniApp" ) );
         Directory.Exists( projectPath.Combine( "Clients/MiniApp/ck-gen" ) ).ShouldBeTrue();
     }
-
-    // The path of the "TypeScript" section of a client of the root party in the host's configuration.
-    static string SectionOf( string client ) => $"AppIdentity:Local:PartyClient:{client}:TypeScript";
 
     [Test]
     public async Task the_engine_burns_the_ProjectPath_of_the_clients_and_writes_the_client_applications_Async()
     {
-        var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
+        // The host project exists: its "$StObjGen/Clients.props" is written before the code generation.
+        var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
         engineConfig.FirstBinPath.ProjectPath = projectPath;
         // The generated sources must not be written in the test project (they would be compiled by it).
         engineConfig.FirstBinPath.GenerateSourceFiles = false;
-        // The engine of the TypeScript clients is the one of the driver of the "TypeScript" client feature.
-        engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ) );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        var app = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        app.Name = "App";
-        app.Kind = ClientKind.DefaultApp;
-        app.DevServerPort = 4200;
-        app.IntegrationMode = CKGenIntegrationMode.None;
-        app.ConfigurationPath = SectionOf( "App" );
-        app.AddOtherConfiguration( new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None, ConfigurationPath = SectionOf( "MiniApp" ) } );
-        // Not a client application, not the client of a party.
-        app.AddOtherConfiguration( new TypeScriptBinPathAspectConfiguration { Name = "Lib", IntegrationMode = CKGenIntegrationMode.None } );
+        AddClient( engineConfig, "App", "/", 4200 ).Remove( "TargetProjectPath" );
+        AddClient( engineConfig, "MiniApp", "/mini-app", 4201 ).Remove( "TargetProjectPath" );
+        // Not a client application.
+        AddClient( engineConfig, "Lib" ).Remove( "TargetProjectPath" );
 
         var map = (await engineConfig.RunSuccessfullyAsync()).LoadMap();
         var burnt = map.CompiledConfiguration.Values;
         burnt[$"{SectionOf( "MiniApp" )}:ProjectPath"].ShouldBe( "Clients/MiniApp" );
         burnt[$"{SectionOf( "App" )}:ProjectPath"].ShouldBe( "Clients/App" );
-        burnt.Keys.ShouldNotContain( k => k.Contains( "Lib" ) );
+        burnt[$"{SectionOf( "Lib" )}:ProjectPath"].ShouldBe( "Clients/Lib" );
         // The client applications that the publication of the host builds: the default one is the last one.
         var props = File.ReadAllText( projectPath.Combine( "$StObjGen/Clients.props" ) );
         props.ShouldContain( "<CKClientApplication Include=\"Clients/MiniApp\" Name=\"MiniApp\" OutputPath=\"dist/MiniApp/browser\"" );
@@ -101,7 +116,7 @@ public class ClientConfigurationTests
     }
 
     [Test]
-    public async Task without_TypeScript_aspect_nothing_is_burnt_Async()
+    public async Task without_TypeScript_client_nothing_is_burnt_Async()
     {
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
         engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ) );
@@ -130,22 +145,12 @@ public class ClientConfigurationTests
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
         engineConfig.FirstBinPath.ProjectPath = projectPath;
         engineConfig.FirstBinPath.GenerateSourceFiles = false;
-        engineConfig.FirstBinPath.Types.Add( typeof( TypeScriptClientFeatureDriver ),
-                                             typeof( EnlistmentFactPackage ),
+        engineConfig.FirstBinPath.Types.Add( typeof( EnlistmentFactPackage ),
                                              typeof( AdminFactPackage ),
                                              typeof( OtherFactPackage ) );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        var app = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        app.Name = "App";
-        app.Kind = ClientKind.DefaultApp;
-        app.DevServerPort = 4200;
-        app.IntegrationMode = CKGenIntegrationMode.None;
-        app.ConfigurationPath = SectionOf( "App" );
         // The App lists the Enlistment package: it requires the Admin one.
-        app.Types.Add( typeof( EnlistmentFactPackage ), null );
-        var mini = new TypeScriptBinPathAspectConfiguration { Name = "MiniApp", Kind = ClientKind.App, DevServerPort = 4201, IntegrationMode = CKGenIntegrationMode.None, ConfigurationPath = SectionOf( "MiniApp" ) };
-        mini.Types.Add( typeof( OtherFactPackage ), null );
-        app.AddOtherConfiguration( mini );
+        AddClient( engineConfig, "App", "/", 4200, typeof( EnlistmentFactPackage ) );
+        AddClient( engineConfig, "MiniApp", "/mini-app", 4201, typeof( OtherFactPackage ) );
 
         var map = (await engineConfig.RunSuccessfullyAsync()).LoadMap();
         var burnt = map.CompiledConfiguration.Values;
@@ -157,65 +162,49 @@ public class ClientConfigurationTests
         burnt.Keys.Count( k => k.StartsWith( $"{SectionOf( "MiniApp" )}:Facts:" ) ).ShouldBe( 1 );
     }
 
-    static EngineConfiguration CreateTwoConfigurations(TypeScriptBinPathAspectConfiguration c1, TypeScriptBinPathAspectConfiguration c2 )
-    {
-        var root = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
-        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        c1.TargetProjectPath = root.AppendPart( "c1" );
-        c1.IntegrationMode = CKGenIntegrationMode.None;
-        c2.TargetProjectPath = root.AppendPart( "c2" );
-        c2.IntegrationMode = CKGenIntegrationMode.None;
-        engineConfig.FirstBinPath.AddAspect( c1 );
-        c1.AddOtherConfiguration( c2 );
-        return engineConfig;
-    }
-
-    [Test]
-    public async Task a_client_application_requires_a_Name_Async()
-    {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Kind = ClientKind.App },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "Other" } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "is a client application (Kind=\"App\"): it requires a Name." );
-    }
+    static EngineConfiguration CreateConfiguration() => TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
 
     [Test]
     public async Task the_Name_must_be_an_identifier_Async()
     {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Name = "Mini-App" },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "Other" } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "Invalid TypeScript configuration Name 'Mini-App': it must contain only letters and digits and start with a letter." );
+        var engineConfig = CreateConfiguration();
+        AddClient( engineConfig, "Mini-App" );
+        await engineConfig.GetFailedAutomaticServicesAsync( "Invalid TypeScript client name 'Mini-App': it must contain only letters and digits and start with a letter." );
     }
 
     [Test]
     public async Task there_is_at_most_one_default_client_application_Async()
     {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Name = "App", Kind = ClientKind.DefaultApp, DevServerPort = 4200 },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "Other", Kind = ClientKind.DefaultApp, DevServerPort = 4201 } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "BinPath 'First' has more than one default client application: 'App', 'Other'." );
+        var engineConfig = CreateConfiguration();
+        AddClient( engineConfig, "App", "/", 4200 );
+        AddClient( engineConfig, "Other", "/", 4201 );
+        await engineConfig.GetFailedAutomaticServicesAsync( "The App 'First' has more than one default client application: 'App', 'Other'." );
     }
 
     [Test]
     public async Task a_client_application_requires_a_DevServerPort_Async()
     {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Name = "App", Kind = ClientKind.App },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "Other" } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "TypeScript configuration 'App' is a client application: it requires a DevServerPort (between 1 and 65535)." );
+        var engineConfig = CreateConfiguration();
+        AddClient( engineConfig, "App", "/app" );
+        AddClient( engineConfig, "Other" );
+        await engineConfig.GetFailedAutomaticServicesAsync( "The TypeScript client 'App' is a client application: it requires a DevServerPort (between 1 and 65535)." );
     }
 
     [Test]
     public async Task the_DevServerPorts_are_unique_Async()
     {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Name = "App", Kind = ClientKind.DefaultApp, DevServerPort = 4200 },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "Other", Kind = ClientKind.App, DevServerPort = 4200 } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "Client applications 'App', 'Other' of BinPath 'First' have the same DevServerPort 4200." );
+        var engineConfig = CreateConfiguration();
+        AddClient( engineConfig, "App", "/", 4200 );
+        AddClient( engineConfig, "Other", "/other", 4200 );
+        await engineConfig.GetFailedAutomaticServicesAsync( "The client applications 'App', 'Other' of App 'First' have the same DevServerPort 4200." );
     }
 
     [Test]
-    public async Task the_names_are_unique_Async()
+    public async Task the_TypeFilterNames_are_unique_Async()
     {
-        var engineConfig = CreateTwoConfigurations( new TypeScriptBinPathAspectConfiguration { Name = "App" },
-                                                    new TypeScriptBinPathAspectConfiguration { Name = "APP", TypeFilterName = "TypeScriptOther" } );
-        await engineConfig.GetFailedAutomaticServicesAsync( "TypeScript configuration Name \"App\" appears more than once in BinPath 'First'." );
+        var engineConfig = CreateConfiguration();
+        AddClient( engineConfig, "App" )["TypeFilterName"] = "TypeScriptSame";
+        AddClient( engineConfig, "Other" )["TypeFilterName"] = "TypeScriptSame";
+        await engineConfig.GetFailedAutomaticServicesAsync( "The TypeScript clients 'App', 'Other' of App 'First' have the same TypeFilterName \"TypeScriptSame\": they identify different sets of types for the serialization layer." );
     }
 }

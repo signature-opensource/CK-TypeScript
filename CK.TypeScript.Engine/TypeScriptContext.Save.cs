@@ -19,7 +19,7 @@ public sealed partial class TypeScriptContext // Save
     internal bool Save( IActivityMonitor monitor )
     {
         bool success = true;
-        using( monitor.OpenInfo( $"Saving generated TypeScript for:{Environment.NewLine}{BinPathConfiguration.ToOnlyThisXml()}" ) )
+        using( monitor.OpenInfo( $"Saving generated TypeScript for:{Environment.NewLine}{_configuration}" ) )
         {
             var generatedDependencies = _tsRoot.LibraryManager.ExportDependencyCollection( monitor );
             if( generatedDependencies == null ) return false;
@@ -35,9 +35,9 @@ public sealed partial class TypeScriptContext // Save
                     typeScriptFromCode.UnconditionalSetDependencyKind( DependencyKind.DevDependency );
                 }
             }
-            if( BinPathConfiguration.GitIgnoreCKGenFolder )
+            if( _configuration.GitIgnoreCKGenFolder )
             {
-                File.WriteAllText( Path.Combine( BinPathConfiguration.TargetCKGenPath, ".gitignore" ), "*" );
+                File.WriteAllText( Path.Combine( _configuration.TargetCKGenPath, ".gitignore" ), "*" );
             }
             if( _integrationContext == null )
             {
@@ -50,7 +50,7 @@ public sealed partial class TypeScriptContext // Save
             else
             {
                 var liveEnginePath = typeof( TypeScript.LiveEngine.Runner ).Assembly.Location;
-                if( BinPathConfiguration.TargetProjectPath.TryGetRelativePathTo( liveEnginePath,
+                if( _configuration.TargetProjectPath.TryGetRelativePathTo( liveEnginePath,
                                                                                     out var relative ) )
                 {
                     _integrationContext.TargetPackageJson.Scripts["ck-watch"] = $"""
@@ -61,7 +61,7 @@ public sealed partial class TypeScriptContext // Save
                 {
                     monitor.Warn( $"""
                         Unable to compute relative path from:
-                        {BinPathConfiguration.TargetProjectPath}
+                        {_configuration.TargetProjectPath}
                         to:
                         {liveEnginePath}
                         No 'yarn ck-watch' command available.

@@ -38,15 +38,13 @@ namespace CK.TypeScript.Tests.PackageSelection
     [TestFixture]
     public class TypeNamePatternTests
     {
-        static EngineConfiguration CreateConfiguration( out TypeScriptBinPathAspectConfiguration ts, NormalizedPath targetProjectPath )
+        static EngineConfiguration CreateConfiguration( out System.Text.Json.Nodes.JsonObject ts, NormalizedPath targetProjectPath )
         {
             var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
             engineConfig.FirstBinPath.Types.Add( typeof( PackageA ), typeof( PackageB ), typeof( PackageC ),
                                                  typeof( IGlobbedPoco ), typeof( GlobbedHelper ), typeof( GlobbedPackage ) );
-            engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-            ts = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-            ts.TargetProjectPath = targetProjectPath;
-            ts.IntegrationMode = CKGenIntegrationMode.None;
+            ts = engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+            ts["IntegrationMode"] = "None";
             return engineConfig;
         }
 
@@ -63,7 +61,7 @@ namespace CK.TypeScript.Tests.PackageSelection
         {
             var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
             var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
-            ts.GlobTypes.Add( new TypeScriptTypeGlobConfiguration( TypeNamePattern.Parse( "CK.TypeScript.Tests.Globbing.*, CK.TypeScript.Tests" ) ) );
+            ts.AddType( "CK.TypeScript.Tests.Globbing.*, CK.TypeScript.Tests" );
             await engineConfig.RunSuccessfullyAsync();
 
             // The IGlobbedPoco is registered, the GlobbedPackage is listed (its EnumG is registered), the GlobbedHelper is ignored.
@@ -75,11 +73,11 @@ namespace CK.TypeScript.Tests.PackageSelection
         }
 
         [Test]
-        public async Task an_excluded_type_pattern_excludes_the_packages_Async()
+        public async Task the_type_set_of_the_client_excludes_the_packages_Async()
         {
             var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
             var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
-            ts.ExcludedTypePatterns.Add( TypeNamePattern.Parse( "CK.TypeScript.Tests.PackageSelection.PackageC*, CK.TypeScript.Tests" ) );
+            engineConfig.FirstBinPath.FindTypeSet( TSTestHelperExtensions.DefaultClientName )!.ExcludedTypes.Add( typeof( PackageC ) );
             await engineConfig.RunSuccessfullyAsync();
 
             GeneratedFiles( targetProjectPath, "PackageSelection" ).ShouldBe( ["EnumA", "EnumB"] );

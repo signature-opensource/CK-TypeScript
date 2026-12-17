@@ -30,14 +30,14 @@ public sealed partial class TypeScriptIntegrationContext
         public TypeScriptIntegrationContext IntegrationContext { get; }
 
         /// <summary>
-        /// Gets the <see cref="TypeScriptBinPathAspectConfiguration.TargetProjectPath"/>.
+        /// Gets the <see cref="TypeScriptTargetConfiguration.TargetProjectPath"/>.
         /// </summary>
         public NormalizedPath TargetProjectPath => IntegrationContext.Configuration.TargetProjectPath;
 
         /// <summary>
         /// Gets or sets the <see cref="JestSetupHandler"/> to use.
         /// <para>
-        /// This is null and must remain null when <see cref="TypeScriptBinPathAspectConfiguration.AutoInstallJest"/> is false.
+        /// This is null and must remain null when <see cref="TypeScriptTargetConfiguration.AutoInstallJest"/> is false.
         /// </para>
         /// </summary>
         [DisallowNull]
@@ -65,7 +65,7 @@ public sealed partial class TypeScriptIntegrationContext
 
         /// <summary>
         /// Consider the target project, the dependencies declared by the code, the Yarn Sdk version, the
-        /// <see cref="TypeScriptBinPathAspectConfiguration.DefaultTypeScriptVersion"/> and the <see cref="DefaultTypeScriptVersion"/>
+        /// <see cref="TypeScriptTargetConfiguration.DefaultTypeScriptVersion"/> and the <see cref="DefaultTypeScriptVersion"/>
         /// in this order to resolve the TypeScript version.
         /// <para>
         /// If the <see cref="TargetPackageJson"/> doesn't contain the "typescript" depenendency, is is added, the package.json file is saved
@@ -86,7 +86,7 @@ public sealed partial class TypeScriptIntegrationContext
 
         /// <summary>
         /// Adds or updates a <see cref="PackageJsonFile.Dependencies"/> in the <see cref="TargetPackageJson"/> taking care
-        /// of a configured version in <see cref="TypeScriptAspectConfiguration.LibraryVersions"/>.
+        /// of a configured version in <see cref="TypeScriptTargetConfiguration.LibraryVersions"/>.
         /// </summary>
         /// <param name="name">The dependency name.</param>
         /// <param name="versionBound">The dependency version bound.</param>
@@ -106,7 +106,7 @@ public sealed partial class TypeScriptIntegrationContext
 
         /// <summary>
         /// Adds or updates a <see cref="PackageJsonFile.Dependencies"/> in the <see cref="TargetPackageJson"/> taking care
-        /// of a configured version in <see cref="TypeScriptAspectConfiguration.LibraryVersions"/>.
+        /// of a configured version in <see cref="TypeScriptTargetConfiguration.LibraryVersions"/>.
         /// </summary>
         /// <param name="name">The dependency name.</param>
         /// <param name="version">The dependency version.</param>
@@ -123,7 +123,7 @@ public sealed partial class TypeScriptIntegrationContext
 
         /// <summary>
         /// Adds or updates a <see cref="PackageJsonFile.Dependencies"/> in the <see cref="TargetPackageJson"/> that 
-        /// must be configured in <see cref="TypeScriptAspectConfiguration.LibraryVersions"/>.
+        /// must be configured in <see cref="TypeScriptTargetConfiguration.LibraryVersions"/>.
         /// <para>
         /// This requires that the package and its version is explicitly configured in the Library versions.
         /// </para>

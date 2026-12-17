@@ -16,7 +16,7 @@ namespace CK.TypeScript;
 /// are declared: it always writes the declared version, replacing the value of an existing entry; the other entries of
 /// the <c>resolutions</c> are kept. When two packages declare different versions for the same pattern, the versions are
 /// merged like the versions of the libraries (the more specific bound wins, non overlapping bounds are an error unless
-/// <see cref="TypeScriptAspectConfiguration.IgnoreVersionsBound"/> is set); when a version is not a version range (a
+/// <see cref="CK.TypeScript.TypeScriptClientConfiguration.IgnoreVersionsBound"/> is set); when a version is not a version range (a
 /// protocol such as <c>npm:</c> or <c>patch:</c>, a tag), the last declaration in the topological order of the packages wins.
 /// </para>
 /// </summary>

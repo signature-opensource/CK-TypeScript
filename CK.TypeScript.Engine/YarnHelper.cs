@@ -26,7 +26,7 @@ public static class YarnHelper
 
     /// <summary>
     /// The current yarn version that is embedded in the CK.TypeScript.Engine assembly
-    /// and can be automatically installed. See <see cref="TypeScriptBinPathAspectConfiguration.InstallYarn"/>.
+    /// and can be automatically installed. See <see cref="TypeScriptTargetConfiguration.InstallYarn"/>.
     /// </summary>
     public const string AutomaticYarnVersion = "4.18.1";
 

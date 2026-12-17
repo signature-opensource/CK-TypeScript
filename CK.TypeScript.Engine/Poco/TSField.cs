@@ -82,7 +82,7 @@ public readonly struct TSField
             {
                 return ImmutableArray<XElement>.Empty;
             }
-            return XmlDocumentationReader.GetDocumentationFor( monitor, field.DeclaredProperties.Select( i => i.PropertyInfo ), root.Memory )
+            return XmlDocumentationReader.GetDocumentationFor( monitor, field.DeclaredProperties.Select( i => i.PropertyInfo ), root.XmlDocumentationCache )
                                          .ToImmutableArray();
         }
 
@@ -97,10 +97,10 @@ public readonly struct TSField
                 case null:
                     return ImmutableArray<XElement>.Empty;
                 case MemberInfo m:
-                    var d = XmlDocumentationReader.GetDocumentationFor( monitor, m, root.Memory );
+                    var d = XmlDocumentationReader.GetDocumentationFor( monitor, m, root.XmlDocumentationCache );
                     return d != null ? ImmutableArray.Create( d ) : ImmutableArray<XElement>.Empty;
                 case ParameterInfo p:
-                    var dM = XmlDocumentationReader.GetDocumentationFor( monitor, p.Member, root.Memory );
+                    var dM = XmlDocumentationReader.GetDocumentationFor( monitor, p.Member, root.XmlDocumentationCache );
                     var dP = dM?.Elements( "param" ).FirstOrDefault( e => p.Name == e.Attribute( "name" )?.Value );
                     if( dP == null ) return ImmutableArray<XElement>.Empty;
                     var summary = new XElement( "summary", dP.Nodes() );

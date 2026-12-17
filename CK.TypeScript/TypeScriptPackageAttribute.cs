@@ -51,7 +51,7 @@ public class TypeScriptPackageAttribute : ContextBoundDelegationAttribute, IEmbe
     }
 
     /// <summary>
-    /// Gets or sets the target TypeScript folder in the <see cref="TypeScriptBinPathAspectConfiguration.TargetCKGenPath"/>
+    /// Gets or sets the target TypeScript folder in the "ck-gen" folder of the target project
     /// that overrides the default path that is based on the decorated type namespace: the folder is
     /// "/ck-gen/The/Decorated/Type/Namespace" (the dots of the namespace are replaced with a '/').
     /// <para>

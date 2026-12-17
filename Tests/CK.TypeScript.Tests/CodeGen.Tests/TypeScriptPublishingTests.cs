@@ -40,7 +40,6 @@ public class TypeScriptPublishingTests
     public void Folder_Files_to_CodeGenContainer( char charFile )
     {
         var root = new TypeScriptRoot( libraryVersionConfiguration: ImmutableDictionary<string, CSemVer.SVersionBound>.Empty,
-                                       pascalCase: false,
                                        generateDocumentation: true,
                                        ignoreVersionsBound: false );
 

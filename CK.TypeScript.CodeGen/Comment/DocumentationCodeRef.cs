@@ -15,13 +15,13 @@ public class DocumentationCodeRef
     /// <summary>
     /// Singleton instance to use for basic link (https://typedoc.org/guides/link-resolution/)
     /// where links are simple 'TYPE.MEMBER': type name (the leaf of the full type name) is expected to be available
-    /// as-is in the TypeScript source context and member name follows the <see cref="TypeScriptRoot.PascalCase"/> option.
+    /// as-is in the TypeScript source context and member name is camelCased (see <see cref="TypeScriptRoot.ToIdentifier(string)"/>).
     /// </summary>
     public static readonly IXmlDocumentationCodeRefHandler BasicLink = new BasicLinkHandler();
 
     /// <summary>
     /// Helpers that extracts the leaf of the <paramref name="targetType"/> and append
-    /// the <paramref name="targetMember"/>, following <see cref="TypeScriptRoot.PascalCase"/> convention.
+    /// the <paramref name="targetMember"/>, camelCased (see <see cref="TypeScriptRoot.ToIdentifier(string)"/>).
     /// </summary>
     /// <param name="source">The source file.</param>
     /// <param name="targetType">The full target type name.</param>

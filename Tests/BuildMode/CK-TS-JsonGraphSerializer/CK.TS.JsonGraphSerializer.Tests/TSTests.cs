@@ -39,24 +39,9 @@ public class MultipleTypeScriptTests
         var binPath = engineConfig.FirstBinPath;
         binPath.Assemblies.Add( "CK.TS.JsonGraphSerializer" );
         binPath.Types.Add( typeof( ISamplePoco ), typeof( BringAxiosPackageAsDependency ), typeof( BringRxJSPackageAsPeerDependency ) );
-        var ts1 = new TypeScriptBinPathAspectConfiguration()
-        {
-            TargetProjectPath = "Clients/C1",
-            TypeFilterName = "TypeScriptC1",
-        };
-        ts1.Types.Add( typeof( ISamplePoco ), null );
-
-        var ts2 = new TypeScriptBinPathAspectConfiguration()
-        {
-            TargetProjectPath = "Clients/C2",
-            IntegrationMode = CKGenIntegrationMode.Inline,
-            TypeFilterName = "TypeScriptC2",
-        };
-        ts2.Types.Add( typeof( ISamplePoco ), null );
-
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        binPath.AddAspect( ts1 );
-        ts1.AddOtherConfiguration( ts2 );
+        // Two clients (their TypeFilterName are "TypeScriptC1" and "TypeScriptC2"), with the default IntegrationMode (Inline).
+        binPath.EnsureTypeScriptClient( "C1", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C1";
+        binPath.EnsureTypeScriptClient( "C2", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C2";
 
         await engineConfig.RunSuccessfullyAsync();
 

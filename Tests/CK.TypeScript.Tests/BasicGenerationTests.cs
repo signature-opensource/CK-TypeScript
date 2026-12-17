@@ -48,38 +48,19 @@ public class BasicGenerationTests
             var output2 = TestHelper.CleanupFolder( targetProjectPath.AppendPart( "b2" ), false );
 
             var config = new EngineConfiguration();
-            config.AddAspect( new TypeScriptAspectConfiguration() );
+            config.FirstBinPath.Types.Add( types );
+            var b2 = new BinPathConfiguration { Name = "Second" };
+            config.AddBinPath( b2 );
+            b2.Types.Add( types );
+            // b3 has no TypeScript client: nothing is generated.
+            var b3 = new BinPathConfiguration { Name = "Third" };
+            config.AddBinPath( b3 );
 
-            var tsB1 = new TypeScriptBinPathAspectConfiguration
-            {
-                TargetProjectPath = output1,
-                IntegrationMode = CKGenIntegrationMode.None
-            };
             // The Simple enum has [TypeScript] attribute: it is useless to declare it as a
             // TSType.
-            config.FirstBinPath.AddAspect( tsB1 );
-            config.FirstBinPath.Types.Add( types );
-
-            var b2 = new BinPathConfiguration();
-            config.AddBinPath( b2 );
-            var tsB2 = new TypeScriptBinPathAspectConfiguration
-            {
-                TargetProjectPath = output2,
-                IntegrationMode = CKGenIntegrationMode.None
-            };
-            tsB2.Types.AddRange( types.Select( t => new KeyValuePair<Type, TypeScriptTypeAttribute?>( t, null ) ) );
-            b2.AddAspect( tsB2 );
-            b2.Types.Add( types );
-
-            // b3 has no TypeScript aspect or no TargetProjectPath or an empty TargetProjectPath:
-            // nothing must be generated and this is just a warning.
-            var b3 = new BinPathConfiguration();
-            config.AddBinPath( b3 );
-            switch( Environment.TickCount % 3 )
-            {
-                case 0: b3.AddAspect( new TypeScriptBinPathAspectConfiguration() { TargetProjectPath = " " } ); break;
-                case 1: b3.AddAspect( new TypeScriptBinPathAspectConfiguration() ); break;
-            }
+            config.FirstBinPath.EnsureTypeScriptConfigurationAspect( output1 )["IntegrationMode"] = "None";
+            // Another client name: the BinPaths are not unified (they would share the App of the first one).
+            b2.EnsureTypeScriptConfigurationAspect( "Other", output2, types )["IntegrationMode"] = "None";
             return config;
         }
 

@@ -6,7 +6,7 @@ namespace CK.TypeScript;
 /// <summary>
 /// Decorates any class (that can even be static) to specify a library that will be
 /// added to the dependencies of the target project's package.json file
-/// (when the <see cref="TypeScriptBinPathAspectConfiguration.IntegrationMode"/> is <see cref="CKGenIntegrationMode.Inline"/>).
+/// (when the <see cref="CK.TypeScript.TypeScriptClientConfiguration.IntegrationMode"/> is <see cref="CKGenIntegrationMode.Inline"/>).
 /// </summary>
 [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
 public sealed class TypeScriptImportLibraryAttribute : ContextBoundDelegationAttribute
@@ -18,7 +18,7 @@ public sealed class TypeScriptImportLibraryAttribute : ContextBoundDelegationAtt
     /// <param name="versionBound">
     /// The version bound. Can be:
     /// <list type="bullet">
-    ///     <item><c>null</c>: the library MUST be configured in the <see cref="TypeScriptAspectConfiguration.LibraryVersions"/>.</item>
+    ///     <item><c>null</c>: the library MUST be configured in the <see cref="CK.TypeScript.TypeScriptClientConfiguration.LibraryVersions"/>.</item>
     ///     <item><c>"*"</c>, <c>""</c> or <c>"&gt;=0.0.0-0"</c>: any version can be used. If no other bounds are specified, the library will be installed with the latest npm version.</item>
     ///     <item>A regular npm version bound like "^0.1.2", "~0.4", ">=7", etc.</item>
     /// </list>
@@ -42,7 +42,7 @@ public sealed class TypeScriptImportLibraryAttribute : ContextBoundDelegationAtt
 
     /// <summary>
     /// Gets the version of the package, which will be used in the package.json.
-    /// This bound will be ignored if this library is configured. See <see cref="TypeScriptAspectConfiguration.LibraryVersions"/>.
+    /// This bound will be ignored if this library is configured. See <see cref="CK.TypeScript.TypeScriptClientConfiguration.LibraryVersions"/>.
     /// </summary>
     public string? Version { get; }
 

@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Shouldly;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using static CK.Testing.MonitorTestHelper;
 
@@ -37,16 +38,16 @@ public sealed class BadLibraryPackage : TypeScriptPackage { }
 [TestFixture]
 public class PackageSelectionTests
 {
-    static EngineConfiguration CreateConfiguration( out TypeScriptBinPathAspectConfiguration ts, NormalizedPath targetProjectPath )
+    static EngineConfiguration CreateConfiguration( NormalizedPath targetProjectPath, params System.Type[] types )
     {
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
         engineConfig.FirstBinPath.Types.Add( typeof( PackageA ), typeof( PackageB ), typeof( PackageC ) );
-        engineConfig.EnsureAspect<TypeScriptAspectConfiguration>();
-        ts = engineConfig.FirstBinPath.EnsureAspect<TypeScriptBinPathAspectConfiguration>();
-        ts.TargetProjectPath = targetProjectPath;
-        ts.IntegrationMode = CKGenIntegrationMode.None;
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, types )["IntegrationMode"] = "None";
         return engineConfig;
     }
+
+    // The types excluded by the type set of the client.
+    static void Exclude( EngineConfiguration engineConfig, System.Type type ) => engineConfig.FirstBinPath.FindTypeSet( TSTestHelperExtensions.DefaultClientName )!.ExcludedTypes.Add( type );
 
     static string[] GeneratedEnums( NormalizedPath targetProjectPath )
     {
@@ -63,16 +64,9 @@ public class PackageSelectionTests
         var all = TestHelper.CleanupFolder( root.AppendPart( "all" ), false );
         var listed = TestHelper.CleanupFolder( root.AppendPart( "listed" ), false );
 
-        var engineConfig = CreateConfiguration( out var ts, all );
-        // The second configuration lists PackageA: it gets PackageA and PackageB (required by PackageA).
-        var tsListed = new TypeScriptBinPathAspectConfiguration
-        {
-            TargetProjectPath = listed,
-            IntegrationMode = CKGenIntegrationMode.None,
-            TypeFilterName = "TypeScriptListed"
-        };
-        tsListed.Types.Add( typeof( PackageA ), null );
-        ts.AddOtherConfiguration( tsListed );
+        var engineConfig = CreateConfiguration( all );
+        // The second client lists PackageA: it gets PackageA and PackageB (required by PackageA).
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( "Listed", listed, typeof( PackageA ) )["IntegrationMode"] = "None";
         await engineConfig.RunSuccessfullyAsync();
 
         // Without any listed package, all the (non optional) packages are selected.
@@ -84,8 +78,8 @@ public class PackageSelectionTests
     public async Task an_excluded_package_is_not_selected_Async()
     {
         var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
-        var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
-        ts.ExcludedTypes.Add( typeof( PackageC ) );
+        var engineConfig = CreateConfiguration( targetProjectPath );
+        Exclude( engineConfig, typeof( PackageC ) );
         await engineConfig.RunSuccessfullyAsync();
 
         GeneratedEnums( targetProjectPath ).ShouldBe( ["EnumA", "EnumB"] );
@@ -94,8 +88,8 @@ public class PackageSelectionTests
     [Test]
     public async Task excluding_a_required_package_is_an_error_Async()
     {
-        var engineConfig = CreateConfiguration( out var ts, TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
-        ts.ExcludedTypes.Add( typeof( PackageB ) );
+        var engineConfig = CreateConfiguration( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath() );
+        Exclude( engineConfig, typeof( PackageB ) );
         await engineConfig.GetFailedAutomaticServicesAsync(
             "'CK.TypeScript.Tests.PackageSelection.PackageA' references 'CK.TypeScript.Tests.PackageSelection.PackageB' (Requires) that is not a candidate package." );
     }
@@ -106,15 +100,14 @@ public class PackageSelectionTests
     public async Task an_unselected_package_does_not_import_its_libraries_Async( string mode )
     {
         var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
-        var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
+        var engineConfig = CreateConfiguration( targetProjectPath, mode == "NotListed" ? [typeof( PackageA )] : [] );
         engineConfig.FirstBinPath.Types.Add( typeof( BadLibraryPackage ) );
         switch( mode )
         {
             case "Selected":
                 await engineConfig.GetFailedAutomaticServicesAsync( "not a version" );
                 return;
-            case "NotListed": ts.Types.Add( typeof( PackageA ), null ); break;
-            case "Excluded": ts.ExcludedTypes.Add( typeof( BadLibraryPackage ) ); break;
+            case "Excluded": Exclude( engineConfig, typeof( BadLibraryPackage ) ); break;
         }
         await engineConfig.RunSuccessfullyAsync();
         GeneratedEnums( targetProjectPath ).ShouldBe( mode == "NotListed" ? ["EnumA", "EnumB"] : ["EnumA", "EnumB", "EnumC"] );

@@ -2,7 +2,8 @@
 
 ## Jest as the default test framework
 
-When `TypeScriptBinPathAspectConfiguration.AutoInstallJest` is true (the default), Jest is installed
+When the `AutoInstallJest` of the "TypeScript" client feature (`TypeScriptClientConfiguration.AutoInstallJest`) is true
+(the default), Jest is installed
 in the target application with a configuration that is ready to run (a `jest.config.js` and a
 `jest-setup.ts` file written by `TypeScriptIntegrationContext.JestSetupHandler`) and, when no
 `"scripts": { "test": "..." }` exists in its package.json, the "test" command is set to "jest".

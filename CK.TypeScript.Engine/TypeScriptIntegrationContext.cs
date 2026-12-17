@@ -24,7 +24,7 @@ public sealed partial class TypeScriptIntegrationContext
     /// </summary>
     public const string DefaultTypeScriptVersion = "5.4.5";
 
-    readonly TypeScriptBinPathAspectConfiguration _configuration;
+    readonly TypeScriptTargetConfiguration _configuration;
     readonly NormalizedPath _ckGenFolder;
     readonly PackageJsonFile _targetPackageJson;
     readonly TSConfigJsonFile _tsConfigJson;
@@ -48,7 +48,7 @@ public sealed partial class TypeScriptIntegrationContext
     // The used libraries made of ES modules in ".js" files. Set by Run.
     ImmutableArray<string> _esmInJsFilesLibraries = ImmutableArray<string>.Empty;
 
-    TypeScriptIntegrationContext( TypeScriptBinPathAspectConfiguration configuration,
+    TypeScriptIntegrationContext( TypeScriptTargetConfiguration configuration,
                                   PackageJsonFile targetPackageJson,
                                   TSConfigJsonFile tSConfigJson,
                                   ImmutableDictionary<string, SVersionBound> libVersionsConfig )
@@ -84,7 +84,7 @@ public sealed partial class TypeScriptIntegrationContext
     /// <summary>
     /// Gets the TypeScript configuration for the current BinPath.
     /// </summary>
-    public TypeScriptBinPathAspectConfiguration Configuration => _configuration;
+    public TypeScriptTargetConfiguration Configuration => _configuration;
 
     /// <summary>
     /// Gets the ck-gen/ folder.
@@ -126,7 +126,7 @@ public sealed partial class TypeScriptIntegrationContext
     /// <param name="monitor">The monitor to use.</param>
     /// <param name="command">The command to run.</param>
     /// <param name="environmentVariables">Optional environment variables to set.</param>
-    /// <param name="workingDirectory">Optional working directory. Deadults to <see cref="TypeScriptBinPathAspectConfiguration.TargetProjectPath"/>.</param>
+    /// <param name="workingDirectory">Optional working directory. Deadults to <see cref="TypeScriptTargetConfiguration.TargetProjectPath"/>.</param>
     /// <returns>True on success, false if the process failed.</returns>
     public bool RunYarn( IActivityMonitor monitor,
                          string command,
@@ -175,7 +175,7 @@ public sealed partial class TypeScriptIntegrationContext
     /// <param name="environmentVariables">
     /// Optional environment variables that override the inherited ones. A null value removes the variable.
     /// </param>
-    /// <param name="workingDirectory">Optional working directory. Defaults to <see cref="TypeScriptBinPathAspectConfiguration.TargetProjectPath"/>.</param>
+    /// <param name="workingDirectory">Optional working directory. Defaults to <see cref="TypeScriptTargetConfiguration.TargetProjectPath"/>.</param>
     /// <param name="outputLines">Optional list that receives the standard output and error lines.</param>
     /// <param name="timeout">
     /// Optional timeout. When the process still runs after it, its process tree is killed and <see cref="ProcessResult.TimedOut"/> is true.
@@ -216,7 +216,7 @@ public sealed partial class TypeScriptIntegrationContext
 
 
     /// <summary>
-    /// Raised before the integration step when <see cref="TypeScriptBinPathAspectConfiguration.IntegrationMode"/> is
+    /// Raised before the integration step when <see cref="TypeScriptTargetConfiguration.IntegrationMode"/> is
     /// not <see cref="CKGenIntegrationMode.None"/>.
     /// <para>
     /// When this event is raised we only know that Yarn is available but we don't know anything about the integration
@@ -230,19 +230,18 @@ public sealed partial class TypeScriptIntegrationContext
     public event EventHandler<BeforeEventArgs>? OnBeforeIntegration;
 
     /// <summary>
-    /// Raised after the integration step when <see cref="TypeScriptBinPathAspectConfiguration.IntegrationMode"/> is
+    /// Raised after the integration step when <see cref="TypeScriptTargetConfiguration.IntegrationMode"/> is
     /// not <see cref="CKGenIntegrationMode.None"/>.
     /// </summary>
     public event EventHandler<AfterEventArgs>? OnAfterIntegration;
 
     internal static TypeScriptIntegrationContext? Create( IActivityMonitor monitor,
-                                                          TypeScriptBinPathAspectConfiguration configuration,
-                                                          ImmutableDictionary<string, SVersionBound> libVersionsConfig )
+                                                          TypeScriptTargetConfiguration configuration )
     {
+        var libVersionsConfig = configuration.LibraryVersions;
         var targetProjectPath = configuration.TargetProjectPath;
         // The Json files are null if they cannot be read and empty for an unexisting one.
-        Throw.DebugAssert( configuration.AspectConfiguration != null );
-        var packageJson = PackageJsonFile.ReadFile( monitor, targetProjectPath.AppendPart( "package.json" ), "Target package.json", configuration.AspectConfiguration.IgnoreVersionsBound );
+        var packageJson = PackageJsonFile.ReadFile( monitor, targetProjectPath.AppendPart( "package.json" ), "Target package.json", configuration.IgnoreVersionsBound );
         var tsConfigJson = TSConfigJsonFile.ReadFile( monitor, targetProjectPath.AppendPart( "tsconfig.json" ) );
 
         if( packageJson == null || tsConfigJson == null )
@@ -327,7 +326,7 @@ public sealed partial class TypeScriptIntegrationContext
         // but mainly for NpmPackage mode: the typescript versions must be aligned.
         //
         // Should we AddOrUpdate or AddOrReplace here?
-        // For the moment, continue to use AddOrReplace (honor TypeScriptAspect.IgnoreVersionsBound).
+        // For the moment, continue to use AddOrReplace (honor TypeScriptTargetConfiguration.IgnoreVersionsBound).
         //
         if( fromCodeDeclared != typeScriptDep
             && !_saver.AddOrUpdate( monitor, typeScriptDep, cloneAddedDependency: false ) )
@@ -387,7 +386,7 @@ public sealed partial class TypeScriptIntegrationContext
                     var parseResult = SVersionBound.NpmTryParse( configurationDefaultTypeScriptVersion );
                     if( parseResult.IsValid )
                     {
-                        source = "BinPathConfiguration.DefaultTypeScriptVersion property";
+                        source = "DefaultTypeScriptVersion configuration";
                         // Normalize "*" and "" to ">=0.0.0-0".
                         vResult = parseResult.Result.NormalizeNpmVersionBoundAll();
                     }
@@ -572,7 +571,7 @@ public sealed partial class TypeScriptIntegrationContext
         }
     }
 
-    bool IgnoreVersionsBound => _configuration.AspectConfiguration?.IgnoreVersionsBound ?? false;
+    bool IgnoreVersionsBound => _configuration.IgnoreVersionsBound;
 
     void SetResolution( IActivityMonitor monitor, string pattern, YarnSettings.Declaration d )
     {

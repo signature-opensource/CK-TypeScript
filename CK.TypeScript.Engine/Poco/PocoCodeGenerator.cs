@@ -564,7 +564,7 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
 
             if( _generator._typeScriptContext.Root.DocBuilder.GenerateDocumentation )
             {
-                var xE = XmlDocumentationReader.GetDocumentationFor( monitor, tsType.Type, _generator._typeScriptContext.Root.Memory );
+                var xE = XmlDocumentationReader.GetDocumentationFor( monitor, tsType.Type, _generator._typeScriptContext.Root.XmlDocumentationCache );
                 if( xE != null && xE.Elements( "param" ).Any() )
                 {
                     // Clones the element and removes any param

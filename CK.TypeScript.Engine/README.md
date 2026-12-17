@@ -1,6 +1,6 @@
 # CK.TypeScript.Engine
 
-The TypeScript engine. When a CKomposable application is built, it generates for each `<TypeScript>` configuration the
+The TypeScript engine. When a CKomposable application is built, it generates for each TypeScript client of a party the
 `ck-gen/` folder of the target TypeScript project: the TypeScript projection of the C# types (the Poco types among them) and
 the resources of the TypeScript packages, transformed by their transformers. It then integrates this code in the target
 project: its `package.json` and `tsconfig.json`, and Yarn.
@@ -8,59 +8,59 @@ project: its `package.json` and `tsconfig.json`, and Yarn.
 The configuration, the packages and the attributes that drive it are in [CK.TypeScript](../CK.TypeScript/README.md);
 the model of the generated code is [CK.TypeScript.CodeGen](../CK.TypeScript.CodeGen/README.md).
 
-## The aspect
-
-[`TypeScriptAspect`](TypeScriptAspect.cs) is the engine aspect of the `TypeScriptAspectConfiguration`. It handles every
-`TypeScriptBinPathAspectConfiguration` of the BinPaths:
-
-- A configuration without `TargetProjectPath` targets `{ProjectPath}/Clients/{Name}` when it has a `Name` (and its
-  BinPath a `ProjectPath`), otherwise `{ProjectPath}/Client` in the first BinPath; elsewhere, it is removed with a
-  warning. A relative path is relative to
-  the `BasePath` of the engine configuration, and a trailing `ck-gen` is removed.
-- The configurations are checked (see the rules in [CK.TypeScript](../CK.TypeScript/README.md#client-applications)): a
-  unique `TargetProjectPath`, a `TypeFilterName` that is `"None"` or starts with `"TypeScript"` and is unique in its
-  BinPath, and the `Name`, `RequestPath` and `DevServerPort` of the client applications.
-- The generation waits for the Poco type system, and for the Json serialization when CK.Poco.Exc.Json is in the
-  application: the `TypeFilterName` of a configuration (unless `"None"`) is then registered as an exchangeable runtime
-  filter of its set of Poco types.
-- The TypeScript code is generated in the final step of the C# code generation, then saved, or at the end of the run
-  when `TypeScriptAspectConfiguration.DeferFileSave` is true.
-
-`CKomposableAppBuilderExtensions.EnsureDefaultTypeScriptAspectConfiguration` ensures that the aspect and a BinPath
-configuration exist in a builder.
+## The engine
 
 The engine of the TypeScript clients, [`TypeScriptClientsAttributeImpl`](TypeScriptClientsAttributeImpl.cs) (the
-`[TypeScriptClients]` of the driver of the "TypeScript" client feature), is an engine handler (CK.Engine.ReaDI): once the
-legacy engine has generated the code of an App, it reads the package selection of the `TypeScriptAspect` (the
-`TypeScriptPackageSelection` it publishes, through `LegacyAppCode.Services`) and burns, in the generated code of the App
-(the `CompiledConfigurationBuilder` of CK.Engine), what the build computes for each client of a party (a configuration
-with a `ConfigurationPath`): its `ProjectPath` and its `Facts` (the union of the `[PartyClientFact]` of its selected
-TypeScript packages). It also writes the `"$StObjGen/Clients.props"` of the host: the client applications (`Kind`) that
-its publication builds.
+`[TypeScriptClients]` of `TypeScriptClientFeatureDriver`, the driver of the "TypeScript" client feature), is made of
+engine handlers (CK.Engine.ReaDI). In each App:
+
+- `ReadTargets` reads the clients of the root party of the App that have the "TypeScript" client feature (the
+  `PartyConfigurationCheck` of CK.AppIdentity.Engine, `PartyClientAppBuilderContributor.TryReadClients`): each one is a
+  [`TypeScriptTargetConfiguration`](TypeScriptTargetConfiguration.cs) of the `TypeScriptTargets` builder. The engine of
+  a TypeScript framework completes them: `TypeScriptTargets.SetClientApplication` makes a client a client application
+  (its request path and its `DevServerPort`).
+- `CheckTargets` checks the closed targets (see the rules in
+  [CK.TypeScript](../CK.TypeScript/README.md#the-typescript-clients)): a target project per client, a valid name, the
+  `DevServerPort` of a client application, unique request paths, `DevServerPort` and `TypeFilterName`, at most one
+  default client application. Its `TypeScriptClients` holds the targets: the [`TypeScriptGenContext`](TypeScriptGenContext.cs)
+  scopes, whose types are the members of the type set of their client.
+- `SelectPackages` selects the packages of each target (the `TypeScriptPackageSelection`, see
+  [CK.TypeScript](../CK.TypeScript/README.md#selecting-the-packages-of-a-client)).
+- `BurnClients` burns, in the generated code of the App (the `CompiledConfigurationBuilder` of CK.Engine), what the build
+  computes for each client: its `ProjectPath` and its `Facts` (the union of the `[PartyClientFact]` of its selected
+  TypeScript packages). It also writes the `"$StObjGen/Clients.props"` of the host: the client applications that its
+  publication builds.
+
+Then each target runs its stages, each one a product of the target:
+
+| Action | Product |
+|---|---|
+| `StartCode` | The [`TypeScriptInitializer`](TypeScriptInitializer.cs) (a builder): the registered types, the packages and the global generators: the ones of the `ITSCodeGeneratorFactory` of the client's types, then the ones that the engine handlers that take the initializer add (`TypeScriptInitializer.AddGlobalGenerator`). |
+| `CreateContext` | The `TypeScriptContext`, from the closed initializer. When CK.Poco.Exc.Json is in the App, the `TypeFilterName` of the client (unless `"None"`) is registered as an exchangeable runtime filter of its set of Poco types. The code starts: Yarn, the standard types, `ITSCodeGenerator.StartCodeGeneration`. |
+| `StartSpace` | The `ResSpaceConfiguration` (a builder): the resource space of the selected packages. |
+| `Sort` | The `ResSpaceData`: the registered types are resolved and the packages sorted. |
+| `Publish` | The `TypeScriptCode`: the generated code. |
+| `StartInstall` | The `ResSpaceBuilder` (a builder): the install handlers. |
+| `Install` | The resources are installed in `{TargetProjectPath}/ck-gen`. The application's own resources are in `{TargetProjectPath}/ck-gen-app`. |
+
+The files are saved at the end of the run (`Ending<GenContext>`).
 
 ## The TypeScript clients declared by the parties ("ckonf.jsonc")
 
 When a "XXX.Builder" project has a `ckonf.jsonc` (see CK.AppBuilder), the
-[`TypeScriptAppBuilderContributor`](TypeScriptAppBuilderContributor.cs) configures this aspect from the clients that the
-parties declare with the "TypeScript" client feature (it requires the `PartyClientAppBuilderContributor` of
-CK.AppIdentity.PartyClient.Engine):
+[`TypeScriptAppBuilderContributor`](TypeScriptAppBuilderContributor.cs) handles the clients that the parties declare with
+the "TypeScript" client feature (it requires the `PartyClientAppBuilderContributor` of CK.AppIdentity.PartyClient.Engine):
 
-- a client that has the feature is a `TypeScriptBinPathAspectConfiguration` of its App: its name is the client name,
-  its `ConfigurationPath` the path of its "TypeScript" section in the host's configuration;
 - the App builder reads the Compile view of its model
-  ([`TypeScriptClientConfiguration`](../CK.TypeScript/Configuration/TypeScriptClientConfiguration.cs)): `TargetProjectPath`,
-  `IntegrationMode`, `ActiveCultures`, `Barrels`..., and the TypeScript settings of its types (`Types`:
-  `{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`). An unknown key is an error, and so is
-  a value that the engine writes (`ProjectPath`, `Facts`). The contributor receives the model
-  (`PartyClientAppBuilderContributor.DeclaredClient.GetCompileView`): it never reads the section;
+  ([`TypeScriptClientConfiguration`](../CK.TypeScript/Configuration/TypeScriptClientConfiguration.cs)). An unknown key is
+  an error, and so is a value that the engine writes (`ProjectPath`, `Facts`);
 - the `Types` and `ExcludedTypes` of the client are its type set (type names);
 - the client is handled (`DeclaredClient.SetHandled( "TypeScript" )`): a client has one build feature;
-- the presence of a client gives the `TypeScriptAspectConfiguration`;
 - the values of the model are burnt: they are not projected in the host's `appsettings.json`, the feature stays
   declared (written `true` when it is emptied, `AppConfiguration.AddDeclarationKey`).
 
-A TypeScript framework completes the configuration of its clients: the contributor of CK.TS.Angular (`"NgApp"`) finds it
-(`TypeScriptAppBuilderContributor.FindConfiguration`) and sets its web build (`RequestPath`, `DevServerPort`).
+The engine reads the clients from the configuration of the App (`TypeScriptAppBuilderContributor.HasTypeScript` says
+whether a declared client has the feature).
 
 ```jsonc
 "PartyClient": {
@@ -74,15 +74,11 @@ A TypeScript framework completes the configuration of its clients: the contribut
 
 ## The TypeScript context
 
-A [`TypeScriptContext`](TypeScriptContext.cs) runs the generation of one configuration. It exposes the `Root`
-(`TypeScriptRoot`), the `PocoCodeGenerator`, the `BinPathConfiguration`, the `ActiveCultures`, the `GlobalGenerators`,
-the `IntegrationContext` (null when the `IntegrationMode` is `None`) and the `BeforeCodeGeneration`,
-`AfterDeferredCodeGeneration` and `AfterCodeGeneration` events (relayed from the `TypeScriptRoot` with the context as
-sender).
-
-`TypeScriptContext.Run` builds the resource space of the selected TypeScript packages, resolves the registered types,
-generates the code and installs the resources in `{TargetProjectPath}/ck-gen`. The application's own resources are in
-`{TargetProjectPath}/ck-gen-app`.
+A [`TypeScriptContext`](TypeScriptContext.cs) runs the generation of one client. It exposes the `Target`
+(`TypeScriptGenContext`), its `Configuration`, the `Root` (`TypeScriptRoot`), the `PocoCodeGenerator`, the
+`ActiveCultures`, the `GlobalGenerators`, the `IntegrationContext` (null when the `IntegrationMode` is `None`) and the
+`BeforeCodeGeneration`, `AfterDeferredCodeGeneration` and `AfterCodeGeneration` events (relayed from the
+`TypeScriptRoot` with the context as sender).
 
 ## Code generators
 
@@ -210,4 +206,4 @@ processes are serialized by a machine-wide lock on the Yarn root (`TypeScriptInt
   for the transformer languages.
 - CK.Poco.Exc.Json.Engine for the Poco types and their Json serialization.
 - [CK.AppIdentity.PartyClient.Engine](https://github.com/signature-opensource/CK-AppIdentity/blob/stable/CK.AppIdentity.PartyClient.Engine/README.md)
-  for the clients declared by the parties.
+  for the clients declared by the parties (and CK.AppIdentity.Engine for the check of the party).

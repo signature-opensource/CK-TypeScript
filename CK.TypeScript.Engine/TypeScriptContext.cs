@@ -20,34 +20,29 @@ namespace CK.Setup;
 /// </summary>
 public sealed partial class TypeScriptContext
 {
-    readonly ICodeGenerationContext _codeContext;
+    readonly TypeScriptGenContext _target;
     readonly TypeScriptIntegrationContext? _integrationContext;
-    readonly TypeScriptBinPathAspectConfiguration _binPathConfiguration;
+    readonly TypeScriptTargetConfiguration _configuration;
     readonly ActiveCultureSet _activeCultures;
-    readonly TSContextInitializer _initializer;
+    readonly TypeScriptInitializer _initializer;
     readonly TypeScriptRoot _tsRoot;
     readonly PocoCodeGenerator _pocoGenerator;
 
     // Dirty trick used to expose the SpaceData when available. 
     ResCoreData? _spaceData;
 
-    internal TypeScriptContext( ICodeGenerationContext codeCtx,
-                                TypeScriptBinPathAspectConfiguration tsBinPathConfig,
-                                TSContextInitializer initializer,
+    internal TypeScriptContext( TypeScriptInitializer initializer,
+                                IPocoTypeSet typeScriptExchangeableSet,
                                 IPocoTypeNameMap? jsonExchangeableNames )
     {
-        _codeContext = codeCtx;
+        _target = initializer.Target;
         _integrationContext = initializer.IntegrationContext;
-        _binPathConfiguration = tsBinPathConfig;
+        _configuration = initializer.Configuration;
         _initializer = initializer;
-        var tsConfig = tsBinPathConfig.AspectConfiguration;
-        Throw.DebugAssert( tsConfig != null );
-        _tsRoot = new TypeScriptRoot( tsConfig.LibraryVersions.ToImmutableDictionary(),
-                                      tsConfig.PascalCase,
-                                      tsConfig.GenerateDocumentation,
-                                      tsConfig.IgnoreVersionsBound,
-                                      initializer.RootMemory );
-        _activeCultures = new ActiveCultureSet( tsBinPathConfig.ActiveCultures );
+        _tsRoot = new TypeScriptRoot( _configuration.LibraryVersions,
+                                      _configuration.GenerateDocumentation,
+                                      _configuration.IgnoreVersionsBound );
+        _activeCultures = new ActiveCultureSet( _configuration.ActiveCultures );
         _tsRoot.FolderCreated += OnFolderCreated;
         _tsRoot.TSTypes.TSFromTypeRequired += OnTSFromTypeRequired;
         _tsRoot.TSTypes.TSFromObjectRequired += OnTSFromObjectRequired;
@@ -56,12 +51,12 @@ public sealed partial class TypeScriptContext
         _tsRoot.AfterCodeGeneration += OnAfterCodeGeneration;
         // We want a root barrel for the ck-gen/ module.
         Root.Root.EnsureBarrel();
-        _pocoGenerator = new PocoCodeGenerator( this, initializer.TypeScriptExchangeableSet, jsonExchangeableNames );
+        _pocoGenerator = new PocoCodeGenerator( this, typeScriptExchangeableSet, jsonExchangeableNames );
     }
 
     void OnFolderCreated( TypeScriptFolder f )
     {
-        if( _binPathConfiguration.Barrels.Contains( f.Path ) )
+        if( _configuration.Barrels.Contains( f.Path ) )
         {
             f.EnsureBarrel();
         }
@@ -133,7 +128,7 @@ public sealed partial class TypeScriptContext
     void OnAfterDeferredCodeGeneration( object? sender, EventMonitoredArgs e ) => AfterDeferredCodeGeneration?.Invoke( this, e );
 
     /// <summary>
-    /// Gets the non null <see cref="TypeScriptIntegrationContext"/> if <see cref="TypeScriptBinPathAspectConfiguration.IntegrationMode"/>
+    /// Gets the non null <see cref="TypeScriptIntegrationContext"/> if <see cref="TypeScriptTargetConfiguration.IntegrationMode"/>
     /// is not <see cref="CKGenIntegrationMode.None"/>.
     /// </summary>
     public TypeScriptIntegrationContext? IntegrationContext => _integrationContext;
@@ -149,9 +144,9 @@ public sealed partial class TypeScriptContext
     public TypeScriptRoot Root => _tsRoot;
 
     /// <summary>
-    /// Gets the <see cref="ICodeGenerationContext"/> that is being processed.
+    /// Gets the target: the client and its App.
     /// </summary>
-    public ICodeGenerationContext CodeContext => _codeContext;
+    public TypeScriptGenContext Target => _target;
 
     /// <summary>
     /// Gets the <see cref="ITSPocoCodeGenerator "/>.
@@ -159,9 +154,9 @@ public sealed partial class TypeScriptContext
     public ITSPocoCodeGenerator PocoCodeGenerator => _pocoGenerator;
 
     /// <summary>
-    /// Gets the <see cref="TypeScriptBinPathAspectConfiguration"/>.
+    /// Gets the configuration of the target.
     /// </summary>
-    public TypeScriptBinPathAspectConfiguration BinPathConfiguration => _binPathConfiguration;
+    public TypeScriptTargetConfiguration Configuration => _configuration;
 
     /// <summary>
     /// Gets all the global generators.
@@ -204,47 +199,60 @@ public sealed partial class TypeScriptContext
     /// </summary>
     public ResCoreData? ResSpaceData => _spaceData;
 
-    internal bool Run( IActivityMonitor monitor )
+    /// <summary>
+    /// Starts the code generation: initializes yarn (when integrated), registers the standard types and starts the global
+    /// generators.
+    /// </summary>
+    internal bool StartCode( IActivityMonitor monitor )
     {
-        using var _ = monitor.OpenInfo( $"Running TypeScript code generation for:{Environment.NewLine}{BinPathConfiguration.ToOnlyThisXml()}" );
-
+        using var _ = monitor.OpenInfo( $"Starting TypeScript code generation for {_configuration}." );
         // Initializes yarn.
         if( _integrationContext != null
             && !_integrationContext.Initialize( monitor ) )
         {
             return false;
         }
-
         _tsRoot.TSTypes.RegisterStandardTypes( monitor );
-
-        var typeScriptContext = this;
-
-        // New approach (CK-ReaDI oriented) here to manage the resources.
-        var resSpaceConfiguration = new ResSpaceConfiguration( _codeContext.CurrentRun.ConfigurationGroup.TypeCache,
-                                                               _codeContext.CurrentRun.ConfigurationGroup.TypeSet.Contains );
-
-        resSpaceConfiguration.AppResourcesLocalPath = _binPathConfiguration.TargetProjectPath.AppendPart( "ck-gen-app" );
-        resSpaceConfiguration.RevertOrderingNames = _codeContext.CurrentRun.ConfigurationGroup.EngineConfiguration.RevertOrderingNames;
-
         // Some GlobalCodeGenerators may generate TypeScript types that are required by package registrations:
-        // this is the case of the Angular engine that injects its AngularCodeGen instance in the awful Root.Memory
-        // and NgComponent registers themselves on it.
-        // So we call StartGlobalCodeGeneration now...
-        // If another GlobalCodeGenerators needs the ResPackage, we must add a new method on ITSCodeGenerator (something like
-        // "OnResPackageAvailable") and call it. This imperative paradigm is intrinsically limited...
-        // ReaDI would handle this transparently: the global generators can be any ReaDI object with (IActivityMonitor, TypeScriptContext)
-        // parameters... And if the same object wants to generate code in the TypeScriptContext based on the topologically ordered
-        // set of packages, another method with (IActivityMonitor, TypeScriptContext, ResourceSpaceData) can be written.
-        //
-        if( !StartGlobalCodeGeneration( monitor, _initializer.GlobalCodeGenerators, typeScriptContext ) )
+        // this is the case of the Angular engine whose AngularCodeGen generator is the one on which the NgComponent
+        // register themselves. So we call StartCodeGeneration now, before the packages are registered.
+        using( monitor.OpenInfo( $"Starting global code generation for the {_initializer.GlobalCodeGenerators.Count} {nameof( ITSCodeGenerator )} TypeScript generators." ) )
         {
-            return false;
+            var success = true;
+            foreach( var global in _initializer.GlobalCodeGenerators )
+            {
+                try
+                {
+                    success &= global.StartCodeGeneration( monitor, this );
+                }
+                catch( Exception ex )
+                {
+                    monitor.Error( $"Error in '{global.GetType():N}' global TypeScript generator.", ex );
+                    success = false;
+                }
+            }
+            if( !success )
+            {
+                monitor.CloseGroup( "Failed." );
+                return false;
+            }
         }
+        return true;
+    }
+
+    /// <summary>
+    /// Creates the configuration of the resource space of the target, with its TypeScript packages.
+    /// </summary>
+    internal ResSpaceConfiguration? StartSpace( IActivityMonitor monitor )
+    {
+        var group = _target.App.Group;
+        var resSpaceConfiguration = new ResSpaceConfiguration( group.TypeCache, _target.App.Contains );
+        resSpaceConfiguration.AppResourcesLocalPath = _configuration.TargetProjectPath.AppendPart( "ck-gen-app" );
+        resSpaceConfiguration.RevertOrderingNames = group.Configurations[0].Owner?.RevertOrderingNames ?? false;
         bool success = true;
         // ResPackageDescriptor can be registered on the initial ResSpaceConfiguration (but also on the
         // following ResSpaceCollector). By registering our discovered TypeScriptPackage here, we maximize
         // the possibilities for other participants to use them.
-        // We manually trigger TypeScriptPackage registration.
         using( monitor.OpenInfo( $"Configuring {_initializer.Packages.Count} TypeScript resource packages." ) )
         {
             success &= SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) => p.CreateResPackageDescriptor( monitor, this, resSpaceConfiguration ) );
@@ -259,46 +267,34 @@ public sealed partial class TypeScriptContext
                                                                   isOptional: true ) != null;
             }
         }
+        return success ? resSpaceConfiguration : null;
+    }
 
+    /// <summary>
+    /// Builds the space data (the packages topologically sorted) once the configuration of the space is closed, resolves
+    /// the registered types and calls the packages.
+    /// </summary>
+    internal ResSpaceData? Sort( IActivityMonitor monitor, ResSpaceConfiguration resSpaceConfiguration )
+    {
         var resSpaceCollector = resSpaceConfiguration.Build( monitor );
-        if( resSpaceCollector == null ) return false;
-
-        // With CK-ReaDI, publishing this ResourceSpaceCollector here will allow
-        // any code to register additional packages in it, including totally "virtual"
-        // ones that could produce .ts or other resources based on an existing resource that is
-        // a schema or any description of code.
-
-        // Today, the GlobalCodeGenerators have no access to the resources.
-        // With CK-ReaDI, they could have a similar ConfigureResPackages. They would then be able
-        // to create new ResPackage in addition to (as of today) registering import libraries, creating
-        // TypeScriptFile and registering to events (that should ideally not exist...).
+        if( resSpaceCollector == null ) return null;
 
         // Resolving registered types:
         // Calls Root.TSTypes.ResolveType for each RegisteredType:
         // - When the RegisteredType is a PocoType, TSTypeManager.ResolveTSType is called with the IPocoType (object resolution).
         // - When the RegisteredType is only a C# type, TSTypeManager.ResolveTSType is called with the type (C# type resolution).
-        //
-        // This event based approach works but is not ideal. The problem is that Type resolution needs "defferring" and some
-        // modularity for more than one piece of code to resolve and implement a type.
-        // This may be replaced with a RegisteredTypes ReaDI object but this is not obvious.
-        if( success ) success = ResolveRegisteredTypes( monitor );
+        if( !ResolveRegisteredTypes( monitor ) ) return null;
 
-        // From ResSpaceCollector to ResSpaceData.
-        //
-        // When a ResSpaceData is available, we are almost done.
-        // It exposes all the read only ResPackage including the head "<Code>" and tail "<App>" packages
-        // topologically ordered.
-        // The "<Code>" may still be empty: setting the GeneratedCodeContainer can be defferred up to
-        // the ResourceSpaceBuilder.
-        //
-
+        // From ResSpaceCollector to ResSpaceData: it exposes all the read only ResPackage including the head "<Code>"
+        // and tail "<App>" packages topologically ordered. The "<Code>" may still be empty: setting the
+        // GeneratedCodeContainer can be deferred up to the ResourceSpaceBuilder.
         var dataSpaceBuilder = new ResSpaceDataBuilder( resSpaceCollector );
         var spaceData = dataSpaceBuilder.Build( monitor );
-        if( spaceData == null ) return false;
+        if( spaceData == null ) return null;
 
         // The selected packages are the closure of the roots computed from the types: the space must keep them,
         // and only them. A difference means a relation that is not declared by an attribute (the closure cannot see it).
-        var typeCache = _codeContext.CurrentRun.ConfigurationGroup.TypeCache;
+        var typeCache = _target.App.Group.TypeCache;
         var dropped = _initializer.Packages.Where( p => p.HasResPackage && !spaceData.CoreData.PackageIndex.ContainsKey( typeCache.Get( p.DecoratedType ) ) )
                                            .Select( p => p.DecoratedType.ToCSharpName() )
                                            .ToList();
@@ -311,74 +307,59 @@ public sealed partial class TypeScriptContext
                 The resource space doesn't keep the selected packages (dropped: '{dropped.Concatenate( "', '" )}', kept: '{kept.Concatenate( "', '" )}').
                 The package selection reads the relations declared by the attributes: a relation added by code is not seen by it.
                 """ );
-            return false;
+            return null;
         }
-
-
-        // With CK-ReaDI, the ResPackage that comes from a ResPackageDescriptor created by an
-        // object (here the TypeScriptGroupOrPackageAttributeImpl) should be in the "TypeScope"
-        // (or "OriginatorScope") of the object: the object can have [ReaDI] methods that accept
-        // a ResPackage that will be called when its ResPackage appears.
-        // We simulate this here with the "OnResPackageAvailable" method.
+        // The packages are legacy attribute implementations (until they are engine handlers that take their ResPackage):
+        // they are called here.
         using( monitor.OpenInfo( $"Calling OnResPackageAvailable on {_initializer.Packages.Count} packages." ) )
         {
-            success &= SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
+            bool success = SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
             {
-                // Currently, Angular support comes with the AppComponent : NgComponent that
-                // is a "fake" component that is used to reference the "root router".
-                // We have no ResPackage for it, so we skip here any ResPackage not found...
-                // This is NOT ideal!
-                // Temporary:
-                var cT = _codeContext.CurrentRun.ConfigurationGroup.TypeCache.Get( p.DecoratedType );
+                // Angular support comes with the AppComponent : NgComponent that is a "fake" component that is used
+                // to reference the "root router": it has no ResPackage.
+                var cT = typeCache.Get( p.DecoratedType );
                 if( !spaceData.CoreData.PackageIndex.TryGetValue( cT, out var package ) )
                 {
                     return true;
                 }
                 return p.OnResPackageAvailable( monitor, this, spaceData, package );
             } );
+            if( !success ) return null;
         }
-
-        // This is the last step that generates all the TypeScriptFiles that must be generated (runs all
-        // the deferred Implementors).
-        // This raises events and closes Type registration (generates the code for all ITSFileCSharpType, running
-        // the deferred Implementors).
-        // During this step, and because of the current event approach, we are a little bit embarassed
-        // with the ResSpaceData we just obtained: it should be required by some participants, typically for
-        // the type mapping that is now available on the ResSpaceData.
-        // This is ugly but we expose it on this TypeScriptContext...
-
+        // During the code generation, some participants require the space data (the type mapping): it is exposed
+        // by this TypeScriptContext.
         _spaceData = spaceData.CoreData;
+        return spaceData;
+    }
 
-        if( !success || !_tsRoot.GenerateCode( monitor ) )
-        {
-            // Time to give up.
-            return false;
-        }
-
-        // On the ResourceSpaceBuilder, resource handlers can now be registered before building the
-        // final ResourceSpace.
-
-        var installer = new InitialFileSystemInstaller( _binPathConfiguration.TargetProjectPath.AppendPart( "ck-gen" ) );
-        var spaceBuilder = new ResSpaceBuilder( spaceData );
-        // Last chance to publish the TypeScript files in a GeneratedCodeContainer and
-        // assign it to the resource space through the ResSpaceBuilder.
+    /// <summary>
+    /// Generates all the TypeScriptFiles (runs the deferred implementors, raises the events and closes the type
+    /// registration) and publishes them.
+    /// </summary>
+    internal TypeScriptCode? Publish( IActivityMonitor monitor )
+    {
+        if( !_tsRoot.GenerateCode( monitor ) ) return null;
         var codeTarget = new CodeGenResourceContainerTarget();
-        if( !_tsRoot.Publish( monitor, codeTarget ) )
-        {
-            return false;
-        }
+        if( !_tsRoot.Publish( monitor, codeTarget ) ) return null;
         Throw.DebugAssert( codeTarget.Result != null );
-        spaceBuilder.GeneratedCodeContainer = codeTarget.Result;
+        return new TypeScriptCode( codeTarget.Result );
+    }
 
-
-        success &= spaceBuilder.RegisterHandler( monitor, new AssetsResourceHandler( installer,
-                                                                                     spaceData.CoreData.SpaceDataCache,
-                                                                                     "ts-assets" ) );
-        
+    /// <summary>
+    /// Creates the builder of the resource space with the generated code and the resource handlers of the target.
+    /// </summary>
+    internal ResSpaceBuilder? StartInstall( IActivityMonitor monitor, ResSpaceData spaceData, TypeScriptCode code )
+    {
+        var installer = new InitialFileSystemInstaller( _configuration.TargetCKGenPath );
+        var spaceBuilder = new ResSpaceBuilder( spaceData );
+        spaceBuilder.GeneratedCodeContainer = code.Container;
+        bool success = spaceBuilder.RegisterHandler( monitor, new AssetsResourceHandler( installer,
+                                                                                         spaceData.CoreData.SpaceDataCache,
+                                                                                         "ts-assets" ) );
         success &= spaceBuilder.RegisterHandler( monitor, new TypeScriptLocalesResourceHandler( installer,
                                                                                                 spaceData.CoreData,
-                                                                                                typeScriptContext.ActiveCultures,
-                                                                                                typeScriptContext.BinPathConfiguration.DefaultCulture,
+                                                                                                _activeCultures,
+                                                                                                _configuration.DefaultCulture,
                                                                                                 sortKeys: spaceData.CoreData.HasLiveState,
                                                                                                 GetLocalesContributors() ) );
         var transformerHost = new TransformerHost( new TypeScriptLanguage(), new HtmlLanguage(), new LessLanguage() );
@@ -394,68 +375,34 @@ public sealed partial class TypeScriptContext
                                                                                                     : default,
                                                                                               _appStylesImport ),
                                                                new LocalCKGenFileInstallHook( _tsRoot.TSTypes ) );
-
         success &= spaceBuilder.RegisterHandler( monitor, transformableFiles );
+        return success ? spaceBuilder : null;
+    }
 
+    /// <summary>
+    /// Builds the resource space once its builder is closed, calls the packages and installs the "ck-gen" folder.
+    /// </summary>
+    internal bool Install( IActivityMonitor monitor, ResSpaceData spaceData, ResSpaceBuilder spaceBuilder )
+    {
         var resSpace = spaceBuilder.Build( monitor );
         if( resSpace == null ) return false;
-        //
-        // Currently, Install must be called. We should either:
-        // 1 - Integrate the Install to the ResSpaceBuilder.Build().
-        // 2 - Introduce a ResSpaceInstaller builder.
-        // But because of the "handler => installer" rule, 1 seems the good choice... but it seems odd to not have
-        // a distinct phasis for the install... AND the existence of a ResSpace (not yet installed) can be useful
-        // for some participants.
-        // Se we should go for a ResSpaceInstaller builder (that is basically the resSpace.Install action). 
-        //
-        // Here again, we simulate a [ReaDI] method that is called once the final ResSpace is available.
+        // The packages are legacy attribute implementations (until they are engine handlers): they are called here,
+        // once the final ResSpace is available.
         using( monitor.OpenInfo( $"Calling OnResSpaceAvailable on {_initializer.Packages.Count} packages." ) )
         {
-            success &= SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
+            bool success = SafePackageCall( monitor, _initializer.Packages, ( monitor, p ) =>
             {
-                // Currently, Angular support comes with the AppComponent : NgComponent that
-                // is a "fake" component that is used to reference the "root router".
-                // We have no ResPackage for it, so we skip here any ResPackage not found...
-                // This is NOT ideal!
+                // Angular support comes with the AppComponent : NgComponent that is a "fake" component that is used
+                // to reference the "root router": it has no ResPackage.
                 if( !spaceData.CoreData.PackageIndex.TryGetValue( p.DecoratedType, out var resPackage ) )
                 {
                     return true;
                 }
                 return p.OnResSpaceAvailable( monitor, this, resPackage, resSpace );
             } );
+            if( !success ) return false;
         }
-
-        return success && resSpace.Install( monitor );
-
-
-        static bool StartGlobalCodeGeneration( IActivityMonitor monitor,
-                                               ImmutableArray<ITSCodeGenerator> globals,
-                                               TypeScriptContext context )
-        {
-            using( monitor.OpenInfo( $"Starting global code generation for the {globals.Length} {nameof( ITSCodeGenerator )} TypeScript generators." ) )
-            {
-                var success = true;
-                foreach( var global in globals )
-                {
-                    try
-                    {
-                        success &= global.StartCodeGeneration( monitor, context );
-                    }
-                    catch( Exception ex )
-                    {
-                        monitor.Error( $"Error in '{global.GetType():N}' global TypeScript generator.", ex );
-                        success = false;
-                    }
-                }
-                if( !success )
-                {
-                    monitor.CloseGroup( "Failed." );
-                    return false;
-                }
-            }
-            return true;
-        }
-
+        return resSpace.Install( monitor );
     }
 
     static bool SafePackageCall( IActivityMonitor monitor,

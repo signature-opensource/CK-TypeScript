@@ -29,7 +29,7 @@ public class TypeScriptAppBuilderContributorTests
     }
 
     [Test]
-    public void the_TypeScript_clients_configure_the_aspect()
+    public void the_TypeScript_clients_are_handled_and_their_compile_values_burnt()
     {
         var (context, clients, success) = Contribute( """
             {
@@ -53,19 +53,9 @@ public class TypeScriptAppBuilderContributorTests
             }
             """ );
         success.ShouldBeTrue();
-        context.EngineConfiguration.FindAspect<TypeScriptAspectConfiguration>().ShouldNotBeNull();
-        var head = context.EngineConfiguration.FirstBinPath.FindAspect<TypeScriptBinPathAspectConfiguration>().ShouldNotBeNull();
-        var all = head.AllConfigurations.Cast<TypeScriptBinPathAspectConfiguration>().ToDictionary( c => c.Name! );
-        all.Keys.ShouldBe( ["App", "MiniApp"], ignoreOrder: true );
-        // Not a client application until its framework says so (its web build: "NgApp").
-        all["App"].Kind.ShouldBe( ClientKind.None );
-        // Where the engine burns what it computes for the client.
-        all["MiniApp"].ConfigurationPath.ShouldBe( "AppIdentity:Local:PartyClient:MiniApp:TypeScript" );
-        all["MiniApp"].ActiveCultures.Select( c => c.Name ).ShouldBe( ["en", "fr"], ignoreOrder: true );
-        // The type set of the client is read by the TypeScript engine from the computed set: the TypeScript settings of
-        // its types are the "Types" of the model.
-        all["MiniApp"].Types.Keys.ShouldBe( [typeof( Configured )] );
-        all["MiniApp"].Types[typeof( Configured )].ShouldNotBeNull().TypeName.ShouldBe( "Renamed" );
+        // The engine reads the TypeScript clients from the configuration of the App (nothing is transported to it):
+        // each client has its type set.
+        context.EngineConfiguration.FirstBinPath.TypeSets.Select( s => s.Name ).ShouldBe( ["App", "MiniApp", "Tool"], ignoreOrder: true );
 
         // The TypeScript clients are handled, not the "Native" one.
         clients.Clients.Where( c => c.IsHandled ).Select( c => c.Name ).ShouldBe( ["App", "MiniApp"], ignoreOrder: true );
@@ -96,10 +86,11 @@ public class TypeScriptAppBuilderContributorTests
     }
 
     [Test]
-    public void without_TypeScript_client_there_is_no_aspect()
+    public void without_TypeScript_client_nothing_is_handled()
     {
-        var (context, _, success) = Contribute( """{ "AppIdentity": { "FullName": "Sample/$Front" } }""" );
+        var (context, clients, success) = Contribute( """{ "AppIdentity": { "FullName": "Sample/$Front", "Local": { "PartyClient": { "Tool": { "Native": true } } } } }""" );
         success.ShouldBeTrue();
-        context.EngineConfiguration.FindAspect<TypeScriptAspectConfiguration>().ShouldBeNull();
+        clients.Clients.Where( c => c.IsHandled ).ShouldBeEmpty();
+        context.Apps[0].CompileValues.ShouldBeEmpty();
     }
 }
