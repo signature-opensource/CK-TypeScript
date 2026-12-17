@@ -144,6 +144,20 @@ public static partial class TSTestHelperExtensions
     }
 
     /// <summary>
+    /// Gives a frontier made of types to the client of this "TypeScript" section (see <see cref="EnsureCrisFrontier(JsonObject, string[])"/>):
+    /// these Poco types (the commands that the client sends), with their closure.
+    /// </summary>
+    /// <param name="typeScript">The "TypeScript" section of a client.</param>
+    /// <param name="type">The first type of the frontier.</param>
+    /// <param name="others">The other types of the frontier.</param>
+    /// <returns>This section.</returns>
+    public static JsonObject EnsureCrisFrontier( this JsonObject typeScript, Type type, params Type[] others )
+    {
+        Throw.CheckNotNullArgument( type );
+        return EnsureCrisFrontier( typeScript, others.Prepend( type ).Select( t => $"{t.FullName}, {t.Assembly.GetName().Name}" ).ToArray() );
+    }
+
+    /// <summary>
     /// Gives a frontier to the client of this "TypeScript" section: its "Cris" client feature (CK.Cris.AspNet: the App must
     /// contain it, an unknown client feature is an error). Every client that gets the TypeScript of the Cris commands needs
     /// one: its Poco types are the ones of its frontier.
