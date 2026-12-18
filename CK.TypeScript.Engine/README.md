@@ -18,7 +18,8 @@ engine handlers (CK.Engine.ReaDI). In each App:
   `PartyConfigurationCheck` of CK.AppIdentity.Engine, `PartyClientAppBuilderContributor.TryReadClients`): each one is a
   [`TypeScriptTargetConfiguration`](TypeScriptTargetConfiguration.cs) of the `TypeScriptTargets` builder. The engine of
   a TypeScript framework completes them: `TypeScriptTargets.SetClientApplication` makes a client a client application
-  (its request path and its `DevServerPort`).
+  (its request path and its `DevServerPort`). The options of a client feature are keys of its section: an engine that
+  reads the section reserves them (`PartyConfigurationCheck.GetOptionNames`), like "NgApp" and its "DesktopNgApp".
 - `CheckTargets` checks the closed targets (see the rules in
   [CK.TypeScript](../CK.TypeScript/README.md#the-typescript-clients)): a target project per client, a valid name, the
   `DevServerPort` of a client application, unique request paths and `DevServerPort`, at most one default client

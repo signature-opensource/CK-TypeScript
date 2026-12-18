@@ -64,7 +64,8 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
             if( declaration == null || PartyConfigurationCheck.IsFalse( declaration ) ) continue;
             // A bare true has no section: the defaults of the model.
             var section = declaration.Value == null ? declaration : null;
-            var t = TypeScriptTargetConfiguration.Read( monitor, name, client.Features.Owner!, section, binPath );
+            // The options of the feature are keys of its section.
+            var t = TypeScriptTargetConfiguration.Read( monitor, name, client.Features.Owner!, section, binPath, check.GetOptionNames( typeof( TypeScriptClientFeature ) ) );
             if( t == null ) success = false;
             else targets.Add( t );
         }

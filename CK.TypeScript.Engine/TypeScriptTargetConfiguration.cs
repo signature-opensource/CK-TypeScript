@@ -202,18 +202,20 @@ public sealed class TypeScriptTargetConfiguration
     /// <param name="client">The section of the client.</param>
     /// <param name="section">The "TypeScript" section of the client (null for a bare true: the defaults).</param>
     /// <param name="binPath">The BinPath of the App.</param>
+    /// <param name="optionNames">The names of the options of the feature: keys of its section that are not the model's.</param>
     /// <returns>The configuration or null on error.</returns>
     internal static TypeScriptTargetConfiguration? Read( IActivityMonitor monitor,
                                                          string name,
                                                          ImmutableConfigurationSection client,
                                                          ImmutableConfigurationSection? section,
-                                                         BinPathConfiguration binPath )
+                                                         BinPathConfiguration binPath,
+                                                         IEnumerable<string> optionNames )
     {
         TypeScriptClientConfiguration? m = null;
         if( section != null )
         {
             var collector = new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) );
-            ConfigurationModelReader.TryRead( section, section.Path, collector, out m );
+            ConfigurationModelReader.TryRead( [section], section.Path, collector, out m, optionNames );
             collector.DumpLogs( monitor );
             if( m == null ) return null;
         }

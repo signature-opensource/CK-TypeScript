@@ -48,6 +48,12 @@ public sealed class FakeClientApplicationAttributeImpl : EngineAttributeImpl<ICa
     }
 }
 
+// An option of the "TypeScript" client feature: a key of its section.
+[PartyClientFeatureOption( "TestTsOption" )]
+public sealed class TestTsOption : IPartyComponentOption<TypeScriptClientFeature>
+{
+}
+
 [TestFixture]
 public class ClientConfigurationTests
 {
@@ -87,6 +93,19 @@ public class ClientConfigurationTests
         await engineConfig.RunSuccessfullyAsync();
 
         Directory.Exists( projectPath.Combine( "Clients/MiniApp/ck-gen" ) ).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task the_options_of_TypeScript_are_keys_of_its_section_Async()
+    {
+        var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.ProjectPath = projectPath;
+        engineConfig.FirstBinPath.GenerateSourceFiles = false;
+        engineConfig.FirstBinPath.Types.Add( typeof( TestTsOption ) );
+        var ts = AddClient( engineConfig, "App" );
+        ts["TestTsOption"] = true;
+        await engineConfig.RunSuccessfullyAsync();
     }
 
     [Test]
