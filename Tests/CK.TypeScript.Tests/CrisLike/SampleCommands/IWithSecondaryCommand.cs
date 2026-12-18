@@ -8,7 +8,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// everywhere a secondary definition appears.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/WithObject" )]
-public interface IWithSecondaryCommand : ICommand
+public partial interface IWithSecondaryCommand : ICommand
 {
     /// <summary>
     /// A mutable field. Uninitialized since nullable.

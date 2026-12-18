@@ -16,5 +16,5 @@ public name: string = "")
 {
 CTSType["CK.TypeScript.Tests.CrisLike.NamedRecord"].set( this );
 }
-readonly _brand!: {"88":any};
+readonly _brand!: {"91":any};
 }

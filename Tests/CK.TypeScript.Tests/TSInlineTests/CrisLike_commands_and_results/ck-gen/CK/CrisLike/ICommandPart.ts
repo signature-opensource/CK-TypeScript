@@ -12,5 +12,5 @@ import { IAbstractCommand } from '../Cris/Model';
  * applied to the specialized part.
  **/
 export interface ICommandPart extends IAbstractCommand {
-readonly _brand: IAbstractCommand["_brand"] & {"31":any};
+readonly _brand: IAbstractCommand["_brand"] & {"33":any};
 }

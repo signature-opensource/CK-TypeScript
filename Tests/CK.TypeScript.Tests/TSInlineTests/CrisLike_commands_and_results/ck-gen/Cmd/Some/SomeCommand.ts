@@ -40,5 +40,5 @@ applyUbiquitousValues( command: any, a: any, o: any ) {
 }
 
 }
-readonly _brand!: ICommand["_brand"] & ICommand<number>["_brand"] & ICommandAuthCritical["_brand"] & {"12":any};
+readonly _brand!: ICommand["_brand"] & ICommand<number>["_brand"] & ICommandAuthCritical["_brand"] & {"14":any};
 }

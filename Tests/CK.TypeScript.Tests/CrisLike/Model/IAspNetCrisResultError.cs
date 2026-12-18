@@ -7,7 +7,7 @@ namespace CK.CrisLike;
 /// Simplified ICrisResultError.
 /// </summary>
 [ExternalName( "AspNetCrisResultError" )]
-public interface IAspNetCrisResultError : IPoco
+public partial interface IAspNetCrisResultError : IPoco
 {
     /// <summary>
     /// Gets or sets whether the command failed during validation or execution.

@@ -13,10 +13,10 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TypeScript.Tests;
 
 [TestFixture]
-public class RecordTests
+public partial class RecordTests
 {
     [TypeScriptType( Folder = "" )]
-    public interface IValueTuplePoco1 : IPoco
+    public partial interface IValueTuplePoco1 : IPoco
     {
         // Anonymous record with no name at all: TypeScript [tuple] syntax.
         ref (int, string, string?, Guid?) Power { get; }
@@ -25,7 +25,7 @@ public class RecordTests
     }
 
     [TypeScriptType( Folder = "" )]
-    public interface IValueTuplePoco2 : IPoco
+    public partial interface IValueTuplePoco2 : IPoco
     {
         // TypeScript [tuple] syntax with nullables:
         //
@@ -40,14 +40,14 @@ public class RecordTests
     }
 
     [TypeScriptType( Folder = "" )]
-    public interface IValueTuplePoco3 : IPoco
+    public partial interface IValueTuplePoco3 : IPoco
     {
         ref (int, string, NormalizedCultureInfo, double) Power { get; }
         // => public readonly power: [Number, String, NormalizedCultureInfo, Number] = [0, "", NormalizedCultureInfo.codeDefault, 0]
     }
 
     [TypeScriptType( Folder = "" )]
-    public interface IValueTupleWithNamePoco1 : IPoco
+    public partial interface IValueTupleWithNamePoco1 : IPoco
     {
         // When fields have name: {object} syntax.
         ref (int Age, string UserId, string? FirstName, Guid? LastName) Power { get; }
@@ -55,7 +55,7 @@ public class RecordTests
     }
 
     [TypeScriptType( Folder = "" )]
-    public interface IValueTupleWithNamePoco2 : IPoco
+    public partial interface IValueTupleWithNamePoco2 : IPoco
     {
         // When at least one field has name: {object} syntax.
         // Missing names are item1, item2, etc.
@@ -64,7 +64,7 @@ public class RecordTests
     }
 
     [TypeScriptType( Folder = "" )]
-    public interface IValueTupleWithNamePoco3 : IPoco
+    public partial interface IValueTupleWithNamePoco3 : IPoco
     {
         // {object} syntax with leading nullable (optional) fields is fine.
         ref (int?, string Name, string, Guid? AnotherName) Power { get; }
@@ -165,7 +165,7 @@ public class RecordTests
                                Guid? Key );
 
     [TypeScriptType( Folder = "" )]
-    public interface IRecordPoco1 : IPoco
+    public partial interface IRecordPoco1 : IPoco
     {
         ref Rec1 R1 { get; }
     }
@@ -177,7 +177,7 @@ public class RecordTests
                                Guid? Key = null );
 
     [TypeScriptType( Folder = "" )]
-    public interface IRecordPoco2 : IPoco
+    public partial interface IRecordPoco2 : IPoco
     {
         ref Rec2 R2 { get; }
     }
@@ -190,7 +190,7 @@ public class RecordTests
                                int Age = 40 );
 
     [TypeScriptType( Folder = "" )]
-    public interface IRecordPoco3 : IPoco
+    public partial interface IRecordPoco3 : IPoco
     {
         ref Rec3 R3 { get; }
     }
@@ -272,7 +272,7 @@ public class RecordTests
     public record struct RecTry( string Name, List<RecTry> Others );
 
     [TypeScriptType( Folder = "" )]
-    public interface IRecTryPoco : IPoco
+    public partial interface IRecTryPoco : IPoco
     {
         IList<RecTry> R1 { get; }
     }
@@ -303,7 +303,7 @@ public class RecordTests
     public record struct RecWithNonNullDefault( double? Nullable, IPoco IMustExist, string Name, int Age = 42 );
 
     [TypeScriptType( Folder = "" )]
-    public interface IRecWithNonNullDefaultPoco : IPoco
+    public partial interface IRecWithNonNullDefaultPoco : IPoco
     {
         IList<RecWithNonNullDefault> R1 { get; }
     }

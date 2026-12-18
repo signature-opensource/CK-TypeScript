@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// A result object with an integer.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/WithObject" )]
-public interface IResult : IPoco
+public partial interface IResult : IPoco
 {
     /// <summary>
     /// Gets or sets the result value.
@@ -19,7 +19,7 @@ public interface IResult : IPoco
 /// Secondary definition that adds a string to <see cref="IResult"/>.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/WithObject" )]
-public interface ISuperResult : IResult
+public partial interface ISuperResult : IResult
 {
     /// <summary>
     /// Gets or sets a string result.
@@ -32,7 +32,7 @@ public interface ISuperResult : IResult
 /// the device identifier.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/WithObject" )]
-public interface IWithObjectSpecializedAsPocoCommand : IWithObjectCommand, ICommandAuthDeviceId, ICommand<IResult>
+public partial interface IWithObjectSpecializedAsPocoCommand : IWithObjectCommand, ICommandAuthDeviceId, ICommand<IResult>
 {
     /// <summary>
     /// Gets or sets the power of the Poco.
@@ -44,6 +44,6 @@ public interface IWithObjectSpecializedAsPocoCommand : IWithObjectCommand, IComm
 /// Secondary definition that makes <see cref="IWithObjectSpecializedAsPocoCommand"/> return a <see cref="ISuperResult"/>.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/WithObject" )]
-public interface IWithObjectSpecializedAsSuperPocoCommand : IWithObjectSpecializedAsPocoCommand, ICommand<ISuperResult>
+public partial interface IWithObjectSpecializedAsSuperPocoCommand : IWithObjectSpecializedAsPocoCommand, ICommand<ISuperResult>
 {
 }

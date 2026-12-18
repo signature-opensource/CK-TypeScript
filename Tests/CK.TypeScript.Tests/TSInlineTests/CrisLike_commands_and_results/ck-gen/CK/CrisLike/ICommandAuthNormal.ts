@@ -5,5 +5,5 @@ import { ICommandAuthUnsafe } from './ICommandAuthUnsafe';
  * (or ~~!:AuthLevel.Critical~~).
  **/
 export interface ICommandAuthNormal extends ICommandAuthUnsafe {
-readonly _brand: ICommandAuthUnsafe["_brand"] & {"28":any};
+readonly _brand: ICommandAuthUnsafe["_brand"] & {"30":any};
 }

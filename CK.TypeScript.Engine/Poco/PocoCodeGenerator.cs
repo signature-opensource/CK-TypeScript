@@ -293,15 +293,7 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
                 // ICommand<string> or ICommand<List<IMission>> are TSType (without implementation file). 
                 if( tAbstract.IsGenericType )
                 {
-                    var b = _typeScriptContext.Root.GetTSTypeSignatureBuilder();
-                    var genDef = _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, tAbstract.GenericTypeDefinition.Type );
-                    b.TypeName.AppendTypeName( genDef ).Append( "<" );
-                    foreach( var arg in tAbstract.GenericArguments )
-                    {
-                        b.TypeName.AppendTypeName( _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, arg.Type ) );
-                    }
-                    b.TypeName.Append( ">" );
-                    builder.ResolvedType = b.Build();
+                    builder.ResolvedType = ResolveGenericInstance( monitor, tAbstract.GenericTypeDefinition, tAbstract.GenericArguments.Select( a => a.Type ) );
                 }
                 else
                 {
@@ -617,6 +609,7 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
 
         var fieldsWriter = FieldsWriter.Create( monitor, t, false, _typeScriptContext, _typeScriptSet );
         Throw.DebugAssert( fieldsWriter.HasDefault );
+        var abstracts = WithNarrowedInstances( t );
         // Retrieves the TSNamedCompositeField list in their declaration order that allows other generators to alter the documentation.
         var fields = fieldsWriter.GetNamedCompositeFields();
         // Raises the event.
@@ -624,7 +617,7 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
                                                     _typeScriptContext,
                                                     tsType,
                                                     t,
-                                                    t.MinimalAbstractTypes,
+                                                    abstracts,
                                                     fields,
                                                     interfacesPart,
                                                     fieldDefinitionPart,
@@ -637,7 +630,7 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
         WriteInterfacesAndBrand( monitor,
                                  interfacesPart,
                                  isPrimaryPoco: true,
-                                 t.MinimalAbstractTypes,
+                                 abstracts,
                                  isIPoco: false,
                                  t,
                                  tsType );
@@ -698,7 +691,10 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
             {
                 interfaces.Append( isPrimaryPoco ? " implements " : " extends " );
             }
-            ITSType i = _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, a );
+            // A generic instance is written with the arguments that this Poco declares.
+            ITSType i = a.IsGenericType
+                        ? ResolveGenericInstance( monitor, a.GenericTypeDefinition!, DeclaredArguments( pocoType, a ) )
+                        : _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, a );
             interfaces.AppendTypeName( i );
 
             // Handles branding.
@@ -715,6 +711,60 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
             tsType.TypePart.Append( iPoco.TypeName ).Append( "[\"_brand\"]" );
         }
         tsType.TypePart.Append( " & {\"" ).Append( (pocoType.Index >> 1).ToString( CultureInfo.InvariantCulture ) ).Append( "\":any};" ).NewLine();
+    }
+
+    // The TypeScript type of a generic instance with these arguments, like "ICommand<string>".
+    ITSType ResolveGenericInstance( IActivityMonitor monitor, IPocoGenericTypeDefinition definition, IEnumerable<IPocoType> arguments )
+    {
+        var b = _typeScriptContext.Root.GetTSTypeSignatureBuilder();
+        b.TypeName.AppendTypeName( _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, definition.Type ) ).Append( "<" );
+        bool atLeastOne = false;
+        foreach( var arg in arguments )
+        {
+            if( atLeastOne ) b.TypeName.Append( ", " );
+            b.TypeName.AppendTypeName( _typeScriptContext.Root.TSTypes.ResolveTSType( monitor, arg ) );
+            atLeastOne = true;
+        }
+        b.TypeName.Append( ">" );
+        return b.Build();
+    }
+
+    // The generic arguments of a generic abstract Poco as the Poco being written declares them; the shared ones when
+    // the instance isn't one of its generalizations (a generator may change the implemented interfaces).
+    // They are written as their regular type (no tuple names, same nullability): a command's result travels with its
+    // runtime type, a value tuple without names that the client reads as an array.
+    static IEnumerable<IPocoType> DeclaredArguments( IPocoType declarer, IAbstractPocoType a )
+    {
+        var instance = a.NonNullable;
+        for( int i = 0; i < a.GenericArguments.Count; ++i )
+        {
+            var arg = declarer switch
+            {
+                IPrimaryPocoType p when p.NonNullable.AllAbstractTypes.Contains( instance ) => p.GetDeclaredGenericArgument( instance, i ),
+                IAbstractPocoType d when d.NonNullable.AllGeneralizations.Contains( instance ) => d.GetDeclaredGenericArgument( instance, i ),
+                _ => a.GenericArguments[i].Type
+            };
+            yield return arg.RegularType ?? arg;
+        }
+    }
+
+    // The minimal abstract types of a primary Poco, and the generic instances whose arguments the family narrows:
+    // IItemQueryExt : IItemQuery, ICommand<IResult> where IItemQuery : IBaseItemQuery and IBaseItemQuery : ICommand<IResult?>
+    // must also implement ICommand<IResult> (the minimal set only has IBaseItemQuery).
+    static IReadOnlyList<IAbstractPocoType> WithNarrowedInstances( IPrimaryPocoType p )
+    {
+        var minimal = p.MinimalAbstractTypes.ToList();
+        var result = minimal.ToList();
+        foreach( var a in p.AbstractTypes )
+        {
+            if( !a.IsGenericType || minimal.Contains( a ) ) continue;
+            var declared = DeclaredArguments( p, a ).ToList();
+            if( minimal.Any( m => m.AllGeneralizations.Contains( a ) && !DeclaredArguments( m, a ).SequenceEqual( declared ) ) )
+            {
+                result.Add( a );
+            }
+        }
+        return result;
     }
 
     bool GenerateAbstractPoco( IActivityMonitor monitor, ITSFileCSharpType tsType, IAbstractPocoType a )

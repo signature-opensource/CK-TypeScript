@@ -16,6 +16,6 @@ namespace CK.CrisLike;
 /// applied to the specialized part.
 /// </remarks>
 [CKTypeSuperDefiner]
-public interface ICommandPart : IAbstractCommand
+public partial interface ICommandPart : IAbstractCommand
 {
 }

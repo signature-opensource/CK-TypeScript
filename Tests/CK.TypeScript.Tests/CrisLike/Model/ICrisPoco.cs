@@ -7,7 +7,7 @@ namespace CK.CrisLike;
 /// all the objects managed by Cris.
 /// </summary>
 [CKTypeSuperDefiner]
-public interface ICrisPoco : IPoco
+public partial interface ICrisPoco : IPoco
 {
     // This is disabled since we do not generate the C# code that implements the
     // CommandModel.

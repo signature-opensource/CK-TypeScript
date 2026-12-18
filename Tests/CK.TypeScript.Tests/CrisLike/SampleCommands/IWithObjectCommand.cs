@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// It returns an optional object as its result.
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface IWithObjectCommand : ICommandAuthDeviceId, ICommand<object?>
+public partial interface IWithObjectCommand : ICommandAuthDeviceId, ICommand<object?>
 {
     /// <summary>
     /// Gets the power of this command.
@@ -19,7 +19,7 @@ public interface IWithObjectCommand : ICommandAuthDeviceId, ICommand<object?>
 /// Secondary definition that makes <see cref="IWithObjectCommand"/> return a string (instead of object).
 /// </summary>
 [TypeScriptType( Folder = "Cmd/Some" )]
-public interface IWithObjectSpecializedAsStringCommand : IWithObjectCommand, ICommand<string>
+public partial interface IWithObjectSpecializedAsStringCommand : IWithObjectCommand, ICommand<string>
 {
     /// <summary>
     /// Gets the power of the string.

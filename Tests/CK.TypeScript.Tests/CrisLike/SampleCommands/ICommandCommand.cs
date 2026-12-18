@@ -8,7 +8,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Concrete command where <see cref="ICommandAbsWithNullableKey"/> works with any command.
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface ICommandCommand : ICommand, ICommandAbsWithNullableKey
+public partial interface ICommandCommand : ICommand, ICommandAbsWithNullableKey
 {
     /// <summary>
     /// Gets or sets the command key.

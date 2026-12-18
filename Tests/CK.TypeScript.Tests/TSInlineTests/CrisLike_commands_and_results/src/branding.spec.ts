@@ -3,7 +3,7 @@ import {IPoco,
         IAbstractCommand, ICommand, ICommandPart, 
         ICommandAuthUnsafe, ICommandAuthNormal, ICommandAuthCritical, ICommandAuthDeviceId } from "@local/ck-gen";
 import {SomeCommand, 
-        WithObjectCommand, Result } from "@local/ck-gen";
+        WithObjectCommand, Result, ItemQuery } from "@local/ck-gen";
 
 
        
@@ -42,7 +42,7 @@ type BSomeCommmand = P<SomeCommand>;
     //let badB: BSomeCommmand = {} as BPoco; 
 }
 
-// WithObjectCommand implements ICommandAuthDeviceId, ICommand<Result|undefined>
+// WithObjectCommand implements ICommandAuthDeviceId, ICommand<Result> (the C# ICommand<IResult> declares a non nullable result)
 type BWithObjectCommand = P<WithObjectCommand>;
 var withObjectCommand = new WithObjectCommand();
 
@@ -55,9 +55,15 @@ var withObjectCommand = new WithObjectCommand();
 
 // Command result is covariant.
 {
-    let exact: ICommand<Result|undefined> = withObjectCommand;  
+    let exact: ICommand<Result> = withObjectCommand;  
+    let nullable: ICommand<Result|undefined> = withObjectCommand;  
     let above1: ICommand<IPoco|undefined> = withObjectCommand;  
     let above2: ICommand<object|undefined> = withObjectCommand;
     //let bad: ICommand<string|undefined> = withObjectCommand;
 }
 
+// The result of a command is inferred from its brand: ItemQuery narrows the Result|undefined of IBaseItemQuery to Result.
+function resultOf<T>( c: ICommand<T> ): T { return undefined as T; }
+{
+    const r: Result = resultOf( new ItemQuery() );
+}

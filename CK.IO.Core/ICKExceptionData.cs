@@ -7,7 +7,7 @@ namespace CK.IO.Core;
 /// Immutable and serializable representation of an exception.
 /// It contains specific data for some exceptions that, based on our experience, are actually interesting.
 /// </summary>
-public interface ICKExceptionData : IPoco
+public partial interface ICKExceptionData : IPoco
 {
     /// <summary>
     /// Gets the message of the exception. Never null but can be empty.

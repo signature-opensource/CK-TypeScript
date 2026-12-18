@@ -9,9 +9,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.TS.JsonGraphSerializer.Tests;
 
 [TestFixture]
-public class MultipleTypeScriptTests
+public partial class MultipleTypeScriptTests
 {
-    public interface ISamplePoco : IPoco
+    public partial interface ISamplePoco : IPoco
     {
         string Data { get; set; }
         float Value { get; set; }

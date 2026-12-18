@@ -7,7 +7,7 @@ namespace CK.TypeScript.Tests.CrisLike;
 /// Concrete command where <see cref="ICommandAbs"/> works with integers.
 /// </summary>
 [TypeScriptType( SameFolderAs = typeof( ICommandAbs ) )]
-public interface IIntCommand : ICommand, ICommandAbs
+public partial interface IIntCommand : ICommand, ICommandAbs
 {
     /// <summary>
     /// Gets or sets the integer key.
