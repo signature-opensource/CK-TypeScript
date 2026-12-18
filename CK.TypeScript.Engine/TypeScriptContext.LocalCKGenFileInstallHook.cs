@@ -81,7 +81,7 @@ public sealed partial class TypeScriptContext // '@local/ck-gen' processor.
             if( allNamedImports.Count > 0 )
             {
                 using( monitor.OpenTrace( $"Transforming import from '@local/ck-gen' in {item.Origin} to their declaring file for {allNamedImports.Count} types." ) )
-                using( var editor = new SourceCodeEditor( monitor, code, tsAnalyzer ) )
+                using( var editor = new SourceCodeEditor( code, tsAnalyzer ) )
                 {
                     foreach( var import in allNamedImports )
                     {
@@ -101,7 +101,7 @@ public sealed partial class TypeScriptContext // '@local/ck-gen' processor.
                     }
                     if( success && editor.NeedReparse )
                     {
-                        if( !editor.Reparse() )
+                        if( !editor.Reparse( monitor ) )
                         {
                             return false;
                         }

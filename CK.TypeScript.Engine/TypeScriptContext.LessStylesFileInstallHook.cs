@@ -211,13 +211,15 @@ public sealed partial class TypeScriptContext // Less styles support.
                 var result = new LessAnalyzer().TryParse( monitor, text );
                 if( result != null )
                 {
-                    using( var editor = new SourceCodeEditor( monitor, result.SourceCode ) )
+                    bool hasError = false;
+                    using( monitor.OnError( () => hasError = true ) )
+                    using( var editor = new SourceCodeEditor( result.SourceCode ) )
                     {
                         EnsureImportStatement.EnsureOrderedImports( editor, imports );
-                        if( !editor.HasError )
-                        {
-                            text = result.SourceCode.ToString();
-                        }
+                    }
+                    if( !hasError )
+                    {
+                        text = result.SourceCode.ToString();
                     }
                     File.WriteAllText( stylesFilePath, text );
                 }
