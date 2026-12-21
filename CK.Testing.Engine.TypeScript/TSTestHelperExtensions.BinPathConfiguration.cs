@@ -171,8 +171,9 @@ public static partial class TSTestHelperExtensions
     /// frontier brings them (they would be useless).
     /// </para>
     /// <para>
-    /// The frontier is a <c>[Compile]</c> value: it is also burnt in the <see cref="BinPathConfiguration.CompiledValues"/> of
-    /// the BinPath of the client, as the App builder does (the engine replaces it by the name of the filter of the client).
+    /// The frontier is a <c>[Compile]</c> value, always an object (<c>{ "Types": [...] }</c>): it is also burnt in the
+    /// <see cref="BinPathConfiguration.CompiledValues"/> of the BinPath of the client, as the App builder does (the engine
+    /// compiles it into the filter of the client and burns it absent).
     /// This section must be the one that <see cref="EnsureTypeScriptClient(BinPathConfiguration, string, Type[])"/> returned.
     /// </para>
     /// </summary>
@@ -189,14 +190,10 @@ public static partial class TSTestHelperExtensions
         Throw.CheckArgument( "This must be the \"TypeScript\" section that EnsureTypeScriptClient returned.",
                              client != null && _tsSections.TryGetValue( typeScript, out _ ) );
         _tsSections.TryGetValue( typeScript, out var binPath );
+        if( frontier.Length == 0 ) frontier = ["AllExchangeable"];
         client["Cris"] = new JsonObject
         {
-            ["Frontier"] = frontier.Length switch
-            {
-                0 => "AllExchangeable",
-                1 => frontier[0],
-                _ => new JsonArray( frontier.Select( f => (JsonNode?)f ).ToArray() )
-            }
+            ["Frontier"] = new JsonObject { ["Types"] = new JsonArray( frontier.Select( f => (JsonNode?)f ).ToArray() ) }
         };
         // The path of the frontier in the configuration of the App.
         var path = $"AppIdentity:Local:{PartyClientConfiguration.FeatureName}:{client.GetPropertyName()}:Cris:Frontier";
@@ -206,8 +203,7 @@ public static partial class TSTestHelperExtensions
         {
             compiled.Remove( k );
         }
-        if( frontier.Length <= 1 ) compiled[path] = frontier.Length == 0 ? "AllExchangeable" : frontier[0];
-        else for( int i = 0; i < frontier.Length; ++i ) compiled[$"{path}:{i}"] = frontier[i];
+        for( int i = 0; i < frontier.Length; ++i ) compiled[$"{path}:Types:{i}"] = frontier[i];
         if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is JsonArray types )
         {
             foreach( var alone in types.OfType<JsonObject>()
