@@ -190,7 +190,7 @@ public static partial class TSTestHelperExtensions
         Throw.CheckArgument( "This must be the \"TypeScript\" section that EnsureTypeScriptClient returned.",
                              client != null && _tsSections.TryGetValue( typeScript, out _ ) );
         _tsSections.TryGetValue( typeScript, out var binPath );
-        if( frontier.Length == 0 ) frontier = ["AllExchangeable"];
+        if( frontier.Length == 0 ) frontier = new[] { "AllExchangeable" };
         client["Cris"] = new JsonObject
         {
             ["Frontier"] = new JsonObject { ["Types"] = new JsonArray( frontier.Select( f => (JsonNode?)f ).ToArray() ) }
