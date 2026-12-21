@@ -42,30 +42,30 @@ public sealed class RestrictPocoTypesImpl : EngineAttributeImpl<ICachedType, Res
 }
 
 [TestFixture]
-public class PocoRestrictionTests
+public partial class PocoRestrictionTests
 {
     [ExternalName( "RestrictedInSet" )]
-    public interface IRestrictedInSet : IPoco
+    public partial interface IRestrictedInSet : IPoco
     {
         int Power { get; set; }
     }
 
     [ExternalName( "RestrictedOut" )]
-    public interface IRestrictedOut : IPoco
+    public partial interface IRestrictedOut : IPoco
     {
         int Power { get; set; }
     }
 
     [ExternalName( "RestrictedOutWithAttribute" )]
     [TypeScriptType( Folder = "Elsewhere" )]
-    public interface IRestrictedOutWithAttribute : IPoco
+    public partial interface IRestrictedOutWithAttribute : IPoco
     {
         int Power { get; set; }
     }
 
     [ExternalName( "RestrictedInSetWithAttribute" )]
     [TypeScriptType( Folder = "Elsewhere" )]
-    public interface IRestrictedInSetWithAttribute : IPoco
+    public partial interface IRestrictedInSetWithAttribute : IPoco
     {
         int Power { get; set; }
     }

@@ -14,9 +14,9 @@ import { CTSType } from '../Core/CTSType';
 export class AspNetResult implements IPoco {
 /**
  * The error or result object (if any).
- * A IAspNetCrisResultError on error.
- * null for a successful a ICommand.
- * The result of a ICommand`1.
+ * - A IAspNetCrisResultError on error.
+ * - null for a successful a ICommand.
+ * - The result of a ICommand`1.
  **/
 public result?: {};
 /**
