@@ -8,7 +8,7 @@ namespace CK.Setup;
 /// <summary>
 /// Type Script code generator for a type. This interface is implemented by the engine implementation of an attribute
 /// of the type (that could specialize <see cref="TypeScriptTypeAttributeImpl"/>): the <see cref="TypeScriptInitializer"/>
-/// reads it from the type cache for the members of the type set of the client.
+/// reads it from the type cache for the types of the App.
 /// <para>
 /// Note that nothing forbids more than one ITSCodeGeneratorType to exist on a type: if it happens, it is up
 /// to the multiple implementations to synchronize their works on the final file along with any global <see cref="ITSCodeGenerator"/>

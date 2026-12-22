@@ -9,7 +9,7 @@ namespace CK.TypeScript.Engine;
 /// This is not a <see cref="ITSCodeGeneratorType"/>: it just captures the
 /// optional configuration of TypeScript code generation (<see cref="TypeScriptTypeAttribute.FileName"/>,
 /// <see cref="TypeScriptTypeAttribute.Folder"/>, etc.). The <see cref="TypeScriptInitializer"/> reads it from the type
-/// cache for the members of the type set of the client.
+/// cache for the types of the App (a Poco type travels by the frontier of a client, not by its type set).
 /// </summary>
 /// <remarks>
 /// This class can be specialized, typically to implement a ITSCodeGeneratorType.

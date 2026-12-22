@@ -272,7 +272,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
 
     /// <summary>
     /// Creates the initializer of a target: the registered types (from the configuration, the client's type set and the
-    /// attributes of the members of the client's type set) and the selected packages, and the integration context.
+    /// attributes of the types of the App) and the selected packages, and the integration context.
     /// Null on error.
     /// </summary>
     internal static TypeScriptInitializer? Create( IActivityMonitor monitor,
@@ -285,8 +285,9 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         var required = new Dictionary<Type, string>();
         var listedAlone = new HashSet<Type>();
         if( BuildRegTypesFromConfiguration( monitor, configuration, target.ClientSet, allExchangeableSet, required, listedAlone, out var regTypes )
-            // The types that the client's set excludes are ignored.
-            && BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.Members ), allExchangeableSet )
+            // The [TypeScriptType] of the App's types: a client's set has its packages and what they include, the Poco types
+            // travel by its frontier (a frontier Poco outside its set keeps its TypeScript settings).
+            && BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.App.Group.ConfiguredTypes.AllTypes ), allExchangeableSet )
             && ApplySelection( monitor, target, allExchangeableSet, regTypes, selection )
             && InitializeIntegrationContext( monitor, configuration, out var integrationContext ) )
         {
@@ -365,8 +366,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         }
     }
 
-    // Step 2: the [TypeScriptType] and the ITSCodeGeneratorType of the members (their engine attribute implementations, read
-    // from the type cache).
+    // Step 2: the [TypeScriptType] and the ITSCodeGeneratorType of the App's types (their engine attribute implementations,
+    // read from the type cache).
     static bool BuildRegTypesFromAttributes( IActivityMonitor monitor,
                                              Dictionary<Type, RegisteredType> registeredTypes,
                                              IEnumerable<ICachedType> members,
@@ -460,9 +461,9 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     //
     // A package is not a TypeScript type: the packages are never registered types (a package with a TypeScript type
     // configuration is an error).
-    // The type name patterns (the GlobTypes) register the exchangeable Poco compliant types of the client's type set that
-    // they match (the packages that they match are roots of the selection). They are not required: when the Poco types
-    // are restricted, only the ones of the set are generated (with the pattern's Folder).
+    // The type name patterns (the GlobTypes) register the exchangeable Poco compliant types of the App that they match (the
+    // packages of the client's type set that they match are roots of the selection). They are not required: when the Poco
+    // types are restricted, only the ones of the set are generated (with the pattern's Folder).
     static bool ApplySelection( IActivityMonitor monitor,
                                 TypeScriptGenContext target,
                                 IPocoTypeSet allExchangeableSet,
@@ -488,13 +489,13 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
             {
                 int pocoCount = 0;
                 int packageCount = 0;
-                foreach( var t in target.Members )
+                foreach( var t in target.App.Group.ConfiguredTypes.AllTypes )
                 {
                     var type = t.Type;
                     if( !g.Pattern.Matches( type ) ) continue;
                     if( packageTypes.Contains( type ) )
                     {
-                        ++packageCount;
+                        if( target.Contains( t ) ) ++packageCount;
                     }
                     else if( !regTypes.ContainsKey( type ) )
                     {

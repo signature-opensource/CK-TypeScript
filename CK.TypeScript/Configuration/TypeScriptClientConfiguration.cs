@@ -102,8 +102,9 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     /// <summary>
     /// Gets the types that the client generates, with their TypeScript settings: a type (it must have a TypeScript
     /// generator), a TypeScript package (a root of the packages of the client) or a type name pattern (it registers the
-    /// exchangeable Poco types and lists the packages that it matches among the types of the client; it can only configure
-    /// the <see cref="TypeScriptTypeConfiguration.Folder"/>). The type set of the client says which types it has.
+    /// exchangeable Poco types of the App and lists the packages of the client that it matches; it can only configure the
+    /// <see cref="TypeScriptTypeConfiguration.Folder"/>). The type set of the client says which packages it has, its
+    /// frontier which Poco types it exchanges.
     /// </summary>
     [Compile]
     public IReadOnlyList<TypeScriptTypeConfiguration>? Types { get; init; }
