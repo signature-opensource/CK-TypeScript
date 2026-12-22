@@ -96,6 +96,24 @@ public class ClientConfigurationTests
     }
 
     [Test]
+    public async Task a_client_whose_keys_are_declared_runs_the_engines_of_the_services_of_its_App_Async()
+    {
+        // As the App builder declares them: the set of the client has its packages and its written types only (the
+        // services of the App are not its own), the engine handlers of the App's services still run in its scope.
+        var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.ProjectPath = projectPath;
+        engineConfig.FirstBinPath.GenerateSourceFiles = false;
+        AddClient( engineConfig, "MiniApp" ).Remove( "TargetProjectPath" );
+        var set = engineConfig.FirstBinPath.FindTypeSet( "MiniApp" ).ShouldNotBeNull();
+        set.RootSectionKind = "Client";
+        set.DeclaredKeys.Add( "TypeScript", true );
+        await engineConfig.RunSuccessfullyAsync();
+
+        Directory.Exists( projectPath.Combine( "Clients/MiniApp/ck-gen" ) ).ShouldBeTrue();
+    }
+
+    [Test]
     public async Task the_options_of_TypeScript_are_keys_of_its_section_Async()
     {
         var projectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
