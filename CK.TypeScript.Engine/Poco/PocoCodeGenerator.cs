@@ -402,10 +402,12 @@ sealed partial class PocoCodeGenerator : ITSPocoCodeGenerator
                             **/
                             export class NormalizedCultureInfo extends ExtendedCultureInfo {
 
+                            static #codeDefault: NormalizedCultureInfo;
+
                             /**
                             * Gets the code default culture ("en").
                             **/
-                            static codeDefault: NormalizedCultureInfo = new NormalizedCultureInfo("en");
+                            static get codeDefault() : NormalizedCultureInfo { return NormalizedCultureInfo.#codeDefault ??= new NormalizedCultureInfo("en"); }
                     
                             constructor(name: string) 
                             {

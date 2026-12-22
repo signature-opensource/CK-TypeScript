@@ -208,6 +208,29 @@ public partial class FullTSTests
         runner.Run();
     }
 
+    public partial interface IWithCulture : IPoco
+    {
+        NormalizedCultureInfo Culture { get; set; }
+    }
+
+    // NormalizedCultureInfo.codeDefault is created when its module is loaded and its constructor tags it with its
+    // CTSType entry: when CTSType.ts is the first module loaded (it imports NormalizedCultureInfo), CTSType must not be
+    // read before the end of its module (see the src/culture.spec.ts).
+    [Test]
+    public async Task CTSType_can_be_the_first_module_loaded_with_a_culture_Async()
+    {
+        var targetProjectPath = TestHelper.GetTypeScriptInlineTargetProjectPath();
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        // CommonPocoJsonSupport: the serialization, so the CTSType.
+        configuration.FirstBinPath.Types.Add( typeof( IWithCulture ), typeof( CommonPocoJsonSupport ) );
+        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IWithCulture ) );
+        await configuration.RunSuccessfullyAsync();
+
+        await using var runner = TestHelper.CreateTypeScriptRunner( targetProjectPath );
+        await TestHelper.SuspendAsync( resume => resume );
+        runner.Run();
+    }
+
     //[Test]
     //public async Task FullTest_from_scratch_with_explicit_BinPathConfiguration_DefaultTypeScriptVersion_Async()
     //{
