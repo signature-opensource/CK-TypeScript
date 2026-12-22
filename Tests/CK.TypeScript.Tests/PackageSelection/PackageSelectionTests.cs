@@ -19,16 +19,16 @@ public enum EnumC { C }
 public enum EnumD { D }
 
 [TypeScriptPackage]
-[RegisterTypeScriptType( typeof( EnumA ) )]
+[RegisterTypeScriptType<EnumA>]
 [Requires<PackageB>]
 public sealed class PackageA : TypeScriptPackage { }
 
 [TypeScriptPackage]
-[RegisterTypeScriptType( typeof( EnumB ) )]
+[RegisterTypeScriptType<EnumB>]
 public sealed class PackageB : TypeScriptPackage { }
 
 [TypeScriptPackage]
-[RegisterTypeScriptType( typeof( EnumC ) )]
+[RegisterTypeScriptType<EnumC>]
 public sealed class PackageC : TypeScriptPackage { }
 
 // A resource group that is not a TypeScript package: it belongs to another space (like an option or a party component).
@@ -36,7 +36,7 @@ public sealed class PackageC : TypeScriptPackage { }
 public sealed class OtherSpaceGroup : IResourcePackage { }
 
 [TypeScriptPackage]
-[RegisterTypeScriptType( typeof( EnumD ) )]
+[RegisterTypeScriptType<EnumD>]
 [Requires<OtherSpaceGroup>]
 [AlsoRegisterType<OtherSpaceGroup>]
 public sealed class PackageD : TypeScriptPackage { }

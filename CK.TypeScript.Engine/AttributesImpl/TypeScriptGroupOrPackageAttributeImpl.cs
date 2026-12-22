@@ -102,11 +102,18 @@ public class TypeScriptGroupOrPackageAttributeImpl : EngineAttributeImpl<ICached
     internal bool HandleRegisterTypeScriptTypeAttributes( IActivityMonitor monitor, ITypeScriptContextInitializer initializer )
     {
         bool success = true;
-        // Handle the RegisterTypeScriptTypeAttribute (its Poco side is handled by the Poco engine).
+        // Handle the [RegisterTypeScriptType<T>] (its Poco side is handled by the Poco engine: it is an [AlsoRegisterType<T>]).
         bool overrideError = false;
-        foreach( var r in DecoratedItem.RawAttributes.OfType<RegisterTypeScriptTypeAttribute>() )
+        foreach( var a in DecoratedItem.RawAttributes )
         {
-            success &= initializer.EnsureRegister( monitor, r.Type, mustBePocoType: false, attr =>
+            if( a is not ITypeScriptTypeDecorationAttribute r
+                || a.GetType() is not { IsGenericType: true } aType
+                || aType.GetGenericTypeDefinition() != typeof( RegisterTypeScriptTypeAttribute<> ) )
+            {
+                continue;
+            }
+            var registered = aType.GetGenericArguments()[0];
+            success &= initializer.EnsureRegister( monitor, registered, mustBePocoType: false, attr =>
             {
                 // A Register cannot override.
                 if( attr != null )
@@ -117,7 +124,7 @@ public class TypeScriptGroupOrPackageAttributeImpl : EngineAttributeImpl<ICached
                        || r.SameFileAs != attr.SameFileAs
                        || r.SameFolderAs != attr.SameFolderAs )
                     {
-                        monitor.Error( $"[RegisterTypeScriptType] on '{DecoratedType:N}' overrides current '{r.Type:C}' configuration." );
+                        monitor.Error( $"[RegisterTypeScriptType] on '{DecoratedType:N}' overrides current '{registered:C}' configuration." );
                         overrideError = true;
                     }
                     return attr;

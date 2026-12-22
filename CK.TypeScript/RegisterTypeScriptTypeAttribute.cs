@@ -4,24 +4,23 @@ using System;
 namespace CK.TypeScript;
 
 /// <summary>
-/// Extends the <see cref="RegisterPocoTypeAttribute"/> to also register an external
-/// type as a TypeScript type.
+/// Registers a type that the code of a TypeScript package needs (a command that it sends, an enum that it displays...)
+/// as a TypeScript type of the targets that select the package, with its TypeScript settings.
 /// <para>
-/// This attribute can only decorate a TypeScriptPackage: when set on any other object, this is simply ignored.
+/// This is an <see cref="AlsoRegisterTypeAttribute{T}"/>: <typeparamref name="T"/> comes with the decorated type in
+/// every type set, and a Poco compliant <typeparamref name="T"/> is a Poco type of the App. Its TypeScript settings
+/// apply on a TypeScript package only: elsewhere, it is a plain [AlsoRegisterType].
 /// </para>
 /// </summary>
-public sealed class RegisterTypeScriptTypeAttribute : RegisterPocoTypeAttribute, ITypeScriptTypeDecorationAttribute
+/// <typeparam name="T">The type to register.</typeparam>
+public sealed class RegisterTypeScriptTypeAttribute<T> : AlsoRegisterTypeAttribute<T>, ITypeScriptTypeDecorationAttribute
 {
     TypeScriptTypeDecorationImpl _impl;
 
     /// <summary>
-    /// Initializes a new <see cref="RegisterTypeScriptTypeAttribute"/>.
+    /// Gets the type to register (<typeparamref name="T"/>).
     /// </summary>
-    /// <param name="type">The type to register.</param>
-    public RegisterTypeScriptTypeAttribute( Type type )
-        : base( type )
-    {
-    }
+    public Type Type => typeof( T );
 
     /// <inheritdoc />
     public string? Folder

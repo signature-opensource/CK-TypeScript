@@ -27,7 +27,7 @@ namespace CK.TypeScript.Tests.Globbing
     public enum EnumG { G }
 
     [TypeScriptPackage]
-    [RegisterTypeScriptType( typeof( EnumG ) )]
+    [RegisterTypeScriptType<EnumG>]
     public sealed class GlobbedPackage : TypeScriptPackage { }
 }
 
