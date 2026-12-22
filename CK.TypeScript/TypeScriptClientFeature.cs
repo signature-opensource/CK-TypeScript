@@ -8,11 +8,15 @@ namespace CK.TypeScript;
 /// A TypeScript framework ("NgApp", see <see cref="ITypeScriptFramework"/>) requires it; it requires no framework (a plain
 /// TypeScript project).
 /// <para>
+/// Its space is <see cref="ITypeScriptSpaceKindAttribute"/>: a client that declares it chooses its TypeScript packages
+/// and groups (its <c>"Types"</c>).
+/// </para>
+/// <para>
 /// At run time it carries what the engine computed for the client: its <see cref="ProjectPath"/> and its <see cref="Facts"/>
 /// (the facts of its TypeScript packages, contributed to the description of the client).
 /// </para>
 /// </summary>
-[PartyClientFeature( "TypeScript" )]
+[PartyClientFeature( "TypeScript", Space = typeof( ITypeScriptSpaceKindAttribute ) )]
 public sealed class TypeScriptClientFeature : ClientFeature
 {
     /// <summary>
