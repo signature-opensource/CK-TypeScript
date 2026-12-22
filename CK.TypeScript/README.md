@@ -157,6 +157,16 @@ ignores the other ones. It can only configure the `Folder` of the registered typ
 }
 ```
 
+### The TypeScript space
+
+The "TypeScript" client feature declares the TypeScript space (`[PartyClientFeature( "TypeScript", Space = typeof(
+ITypeScriptSpaceKindAttribute ) )]`, see CK.AppIdentity.PartyClient): the TypeScript packages and groups are in it, their
+attribute (`ITypeScriptGroupOrPackageAttribute`) extends [`ITypeScriptSpaceKindAttribute`](ITypeScriptSpaceKindAttribute.cs).
+A type of the `Types` of a client that is in the TypeScript space needs the "TypeScript" feature (or a feature whose
+space extends it, like "NgApp"): the build reports it otherwise. A package of a space that requires a package of another
+space must be in that space too (the space rule of CK.Engine's type set): a TypeScript package can't require an
+Angular package, an Angular package (`[NgPackage]`) can require a TypeScript one.
+
 ## Basic types & Code Generator
 
 > Generic code generation from C# to TypeScript is almost an impossible task.
