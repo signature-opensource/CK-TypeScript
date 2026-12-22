@@ -107,6 +107,34 @@ public partial class CommandLikeTests
         ICommand<string>? ThereIsNoSuchCommand { get; set; }
     }
 
+    // The types that the tests generate: a client generates what its packages register.
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<Power>]
+    [RegisterTypeScriptType<ICommandOne>]
+    [RegisterTypeScriptType<ICommandTwo>]
+    [RegisterTypeScriptType<ICommandThree>]
+    [RegisterTypeScriptType<ICommandFour>]
+    public sealed class CommandLikeSamplePackage : TypeScriptPackage { }
+
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IWithStandardResultCommand>]
+    [RegisterTypeScriptType<ISomeResult>]
+    public sealed class StandardResultPackage : TypeScriptPackage { }
+
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IStringResultCommand>]
+    [RegisterTypeScriptType<INullableStringResultCommand>]
+    [RegisterTypeScriptType<INamedTupleResultCommand>]
+    [RegisterTypeScriptType<INamedNullableTupleResultCommand>]
+    [RegisterTypeScriptType<ITupleResultCommand>]
+    public sealed class DeclaredResultsPackage : TypeScriptPackage { }
+
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IMyQuery>]
+    [RegisterTypeScriptType<IItemQueryExt>]
+    [RegisterTypeScriptType<IResult>]
+    public sealed class AbstractBasesPackage : TypeScriptPackage { }
+
     [Test]
     public async Task command_like_sample_with_interfaces_Async()
     {
@@ -114,7 +142,7 @@ public partial class CommandLikeTests
 
         var tsTypes = new[]
 {
-            // We must register the enum otherwise the [TypeScript] is ignored.
+            typeof( CommandLikeSamplePackage ),
             typeof( Power ),
             typeof( ICommandOne ),
             typeof( ICommandTwo ),
@@ -124,7 +152,7 @@ public partial class CommandLikeTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         // Registers IAspNetXXX and IUbiquitousValues only as Poco type: it is the
         // FakeTypeScriptCrisCommandGeneratorImpl that ensures that they belong to
@@ -236,7 +264,7 @@ public partial class CommandLikeTests
         };
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         // Registers IAspNetXXX and IUbiquitousValues only as Poco type: it is the
         // FakeTypeScriptCrisCommandGeneratorImpl that ensures that they belong to
@@ -265,7 +293,7 @@ public partial class CommandLikeTests
         };
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         // Registers IAspNetXXX and IUbiquitousValues only as Poco type: it is the
         // FakeTypeScriptCrisCommandGeneratorImpl that ensures that they belong to
@@ -287,7 +315,7 @@ public partial class CommandLikeTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         // Registers IAspNetXXX and IUbiquitousValues only as Poco type: it is the
         // FakeTypeScriptCrisCommandGeneratorImpl that ensures that they belong to
@@ -358,11 +386,11 @@ public partial class CommandLikeTests
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
 
-        var tsTypes = new[] { typeof( IWithStandardResultCommand ), typeof( ISomeResult ) };
+        var tsTypes = new[] { typeof( StandardResultPackage ), typeof( IWithStandardResultCommand ), typeof( ISomeResult ) };
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         // Registers IAspNetXXX and IUbiquitousValues only as Poco type: it is the
         // FakeTypeScriptCrisCommandGeneratorImpl that ensures that they belong to
@@ -407,9 +435,9 @@ public partial class CommandLikeTests
     public async Task declared_results_reach_the_generated_TypeScript_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
-        var tsTypes = new[] { typeof( IStringResultCommand ), typeof( INullableStringResultCommand ), typeof( INamedTupleResultCommand ), typeof( INamedNullableTupleResultCommand ), typeof( ITupleResultCommand ) };
+        var tsTypes = new[] { typeof( DeclaredResultsPackage ), typeof( IStringResultCommand ), typeof( INullableStringResultCommand ), typeof( INamedTupleResultCommand ), typeof( INamedNullableTupleResultCommand ), typeof( ITupleResultCommand ) };
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( tsTypes )
                                        .Add( typeof( IAspNetCrisResult ),
                                              typeof( IAspNetCrisResultError ),
@@ -431,9 +459,9 @@ public partial class CommandLikeTests
     public async Task abstract_bases_carry_their_declared_results_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
-        var tsTypes = new[] { typeof( IMyQuery ), typeof( IItemQueryExt ), typeof( IResult ) };
+        var tsTypes = new[] { typeof( AbstractBasesPackage ), typeof( IMyQuery ), typeof( IItemQueryExt ), typeof( IResult ) };
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( tsTypes )
                                        .Add( typeof( IAspNetCrisResult ),
                                              typeof( IAspNetCrisResultError ),

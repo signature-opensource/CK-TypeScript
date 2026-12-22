@@ -60,7 +60,7 @@ public class BasicGenerationTests
             // TSType.
             config.FirstBinPath.EnsureTypeScriptConfigurationAspect( output1 )["IntegrationMode"] = "None";
             // Another client name: the BinPaths are not unified (they would share the App of the first one).
-            b2.EnsureTypeScriptConfigurationAspect( "Other", output2, types )["IntegrationMode"] = "None";
+            b2.EnsureTypeScriptConfigurationAspect( "Other", output2 )["IntegrationMode"] = "None";
             return config;
         }
 
@@ -90,7 +90,7 @@ public class BasicGenerationTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( InAnotherFolder ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( InAnotherFolder ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -123,7 +123,7 @@ public class BasicGenerationTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( AtTheRootFolder ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( AtTheRootFolder ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -162,7 +162,7 @@ public class BasicGenerationTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( InASpecificFile ), typeof( AnotherInASpecificFile ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( InASpecificFile ), typeof( AnotherInASpecificFile ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -197,7 +197,7 @@ public class BasicGenerationTests
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( InASpecificFileWithAnExternalName ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( InASpecificFileWithAnExternalName ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -240,7 +240,7 @@ public class BasicGenerationTests
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( WithAnExternalName ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( WithAnExternalName ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -266,7 +266,7 @@ public class BasicGenerationTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( AtTheRootAndWithAnotherExplicitTypeName ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( AtTheRootAndWithAnotherExplicitTypeName ) );
         await engineConfig.RunSuccessfullyAsync();
 

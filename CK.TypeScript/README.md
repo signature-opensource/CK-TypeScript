@@ -90,7 +90,11 @@ The model of the feature is all `[Compile]`: the build reads it, the run time ge
 | `LibraryVersions` | | The npm version ranges that override the ones the code declares (`{ "axios": "^1.7.2" }`). |
 | `IgnoreVersionsBound` | `false` | When true, incompatible version bounds of the same library are not an error: the greatest version wins. |
 | `GenerateDocumentation` | `true` | |
-| `Types` | | The types that the client generates and their settings (see below). |
+
+The section has no types: what a client generates is declared by code. The TypeScript settings of a type are its
+`[TypeScriptType]` (the same for every client); a client generates the types that its selected packages register
+(`[RegisterTypeScriptType<T>]`), the ones that its frontier brings (a Poco type travels by the frontier of the client),
+and what they reference.
 
 Two values are written by the engine, never by the configuration: the `ProjectPath` of the client (its target project,
 relative to the host's project when it is under it) and its `Facts`. At run time the feature exposes them (its `Facts`
@@ -119,8 +123,8 @@ section), computed by the engine of the App (see CK.Engine.Configuration). Only 
 excluded type that carries TypeScript attributes is ignored. Each client selects its packages among the TypeScript
 packages and groups of its set:
 
-- The packages listed in the `Types` of its "TypeScript" section or of the client are its roots. When no package is
-  listed, the roots are all the packages that are not optional (`[TypeScriptPackage( IsOptional = true )]`).
+- The packages listed in the `Types` of the client are its roots. When no package is listed, the roots are all the
+  packages that are not optional (`[TypeScriptPackage( IsOptional = true )]`).
 - The selected packages are the roots and the packages they reach through their required relations (`[Requires]`,
   `[Children]`, `[Package]`, etc., and the abstractions they reference: see the resource space's mappings). Only the
   relations declared by attributes are considered.
@@ -133,27 +137,17 @@ Only the selected packages are handled: their resources and transformers, and th
 packages are known by the resource space as dropped optional packages: a transformer that targets one of them is
 ignored.
 
-An entry of the `Types` of the "TypeScript" section is a type (it is generated: it must have a TypeScript generator),
-with its TypeScript settings (`{ "Name", "TypeName", "Folder", "FileName", "SameFileAs", "SameFolderAs" }`), or a type
-name pattern: `"Type, Assembly"` where each part is an exact name or a prefix followed by a `*`
-(`"Acme.Front.*, Acme.Front"`, `"*, Acme.Commands"`). A pattern doesn't demand a TypeScript generator for each type it
-matches: it selects among the client's types the exchangeable Poco compliant types (they are registered; when the Poco
-types of the client are restricted, it only configures the ones of the set) and the packages (they are listed), and
-ignores the other ones. It can only configure the `Folder` of the registered types.
+The `Types` of a client are packages (CK.AppIdentity.PartyClient: a Poco type there is an error, it travels by the
+frontier of the client or a package registers it).
 
 ```jsonc
 "MiniApp": {
   // The type set: a package (the MiniApp gets it and what it requires, nothing else), an excluded package.
   "Types": [ "Acme.Front.MiniAppPackage, Acme.Front" ],
   "ExcludedTypes": [ "Acme.Front.HeavyChartsPackage, Acme.Front" ],
-  "TypeScript": {
-    "Types": [
-      // A Poco type exchanged by the MiniApp.
-      { "Name": "Acme.Front.IInfoCommand, Acme.Front" },
-      // All the Poco commands of a namespace (and the packages there, if any).
-      { "Name": "Acme.Front.Mini.*, Acme.Front", "Folder": "Mini" }
-    ]
-  }
+  "TypeScript": true,
+  // The Poco types that the MiniApp exchanges (CK.Cris.AspNet): they are generated.
+  "Cris": { "Frontier": { "Types": [ "Acme.Front.IInfoCommand, Acme.Front" ] } }
 }
 ```
 
@@ -246,19 +240,20 @@ In the `ck-gen/TheFolder/DemoEnum.ts` file of the target project path.
 
 The generated Poco types of a client (their TypeScript and their serialization) are a set of exchangeable Poco types:
 
-- **By default, the closure of the registered Poco types:** the ones of the `Types` of its "TypeScript" section and of
-  its type set, the `[TypeScriptType]` of the members of its type set, the `[RegisterTypeScriptType<T>]` of its selected
-  packages and the types that the code generators register (`ITypeScriptContextInitializer.EnsureRegister`). The
+- **By default, the closure of the registered Poco types:** the `[TypeScriptType]` of the types of its App, the
+  `[RegisterTypeScriptType<T>]` of its selected packages and the types that the code generators register
+  (`ITypeScriptContextInitializer.EnsureRegister`). The
   FormattedString, MCString and CodeString types have no TypeScript implementation: they leave the set, with the types
   that require them (`TypeScriptInitializer.NotGeneratedTypes`).
 - **When another engine restricts them** (`TypeScriptInitializer.RestrictPocoTypes`), exactly the given set. This is
   the Cris frontier of a client whose App serves `/.cris` (CK.Cris.AspNet): what the client can send and receive is a
   security matter, written in its configuration, never deduced from the TypeScript. Then:
-  - a Poco type that the configuration of the client, a selected package or a code generator registers must be in the
-    set (an error otherwise, the engine of the restriction says how to fix it); listed by the configuration of the
-    client without TypeScript settings, it is useless (a warning);
-  - a Poco type that only a `[TypeScriptType]` or a type name pattern configures is generated only when it is in the
-    set: its settings apply.
+  - a Poco type that a selected package or a code generator registers must be in the set (an error otherwise, the
+    engine of the restriction says how to fix it);
+  - a Poco type that only a `[TypeScriptType]` configures is generated only when it is in the set: its settings apply.
+
+A `[RegisterTypeScriptType<T>]` without settings keeps the `[TypeScriptType]` of `T`; a setting that it sets must be the
+one of `T` (it can't override it).
 
 The TypeScript engine registers no run time filter for this set: the engine of the restriction registers its own one
 (the Cris frontier of the client).

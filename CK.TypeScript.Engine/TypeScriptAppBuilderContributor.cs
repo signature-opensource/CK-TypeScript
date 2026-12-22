@@ -16,8 +16,7 @@ namespace CK.Setup;
 ///   <item>The values that the engine writes (<see cref="TypeScriptClientConfiguration.ProjectPath"/>,
 ///   <see cref="TypeScriptClientConfiguration.Facts"/>) can't be configured.</item>
 ///   <item>The "Types" and "ExcludedTypes" of the client are its type set: the TypeScript engine reads the computed set
-///   (its TypeScript packages, the Pocos it lists). The TypeScript settings of its types are the
-///   <see cref="TypeScriptClientConfiguration.Types"/> of the model.</item>
+///   (its TypeScript packages). The TypeScript settings of the types are their <see cref="TypeScriptTypeAttribute"/>.</item>
 /// </list>
 /// A package that brings a TypeScript framework ("NgApp") requires the "TypeScript" feature (see
 /// <see cref="HasTypeScript(PartyClientAppBuilderContributor.DeclaredClient)"/>).

@@ -1,19 +1,19 @@
 import { DateTime, Duration } from 'luxon';
 import { Decimal } from 'decimal.js-light';
-import { SomeCommand } from '../../Cmd/Some/SomeCommand';
-import { SimpleCommand } from '../../Cmd/Some/SimpleCommand';
-import { SimplestCommand } from '../../Cmd/Some/SimplestCommand';
-import { WithObjectCommand } from '../../Cmd/Some/WithObjectCommand';
-import { Result } from '../../Cmd/WithObject/Result';
-import { WithSecondaryCommand } from '../../Cmd/WithObject/WithSecondaryCommand';
-import { ItemQuery } from '../TypeScript/Tests/CrisLike/ItemQuery';
-import { IntCommand } from '../../Cmd/Abstract/IntCommand';
-import { StringCommand } from '../../Cmd/Abstract/StringCommand';
-import { NamedRecord } from '../../Cmd/Abstract/NamedRecord';
-import { NamedRecordCommand } from '../../Cmd/Abstract/NamedRecordCommand';
 import { AnonymousRecordCommand } from '../../Cmd/Abstract/AnonymousRecordCommand';
 import { CommandCommand } from '../../Cmd/Abstract/CommandCommand';
+import { IntCommand } from '../../Cmd/Abstract/IntCommand';
+import { NamedRecordCommand } from '../../Cmd/Abstract/NamedRecordCommand';
 import { NamedRecordWithResultCommand } from '../../Cmd/Abstract/NamedRecordWithResultCommand';
+import { Result } from '../../Cmd/WithObject/Result';
+import { SimpleCommand } from '../../Cmd/Some/SimpleCommand';
+import { SimplestCommand } from '../../Cmd/Some/SimplestCommand';
+import { SomeCommand } from '../../Cmd/Some/SomeCommand';
+import { StringCommand } from '../../Cmd/Abstract/StringCommand';
+import { WithObjectCommand } from '../../Cmd/Some/WithObjectCommand';
+import { WithSecondaryCommand } from '../../Cmd/WithObject/WithSecondaryCommand';
+import { NamedRecord } from '../../Cmd/Abstract/NamedRecord';
+import { ItemQuery } from '../TypeScript/Tests/CrisLike/ItemQuery';
 import { TestSerializationCommand } from '../TypeScript/Tests/TSTests/TestSerializationCommand';
 import { WithDecimalCommand } from '../TypeScript/Tests/TSTests/WithDecimalCommand';
 import { WithULongCommand } from '../TypeScript/Tests/TSTests/WithULongCommand';
@@ -58,15 +58,125 @@ export const CTSType : any = {
    parse( s: string ) : unknown {
        return CTSType.fromTypedJson( JSON.parse( s ) );
    },
-"CK.TypeScript.Tests.CrisLike.ISomeCommand": {
-name: "CK.TypeScript.Tests.CrisLike.ISomeCommand",
-set( o: SomeCommand ): SomeCommand {  (o as any)[SymCTS] = this; return o; },
+"CK.TypeScript.Tests.CrisLike.IAnonymousRecordCommand": {
+name: "CK.TypeScript.Tests.CrisLike.IAnonymousRecordCommand",
+set( o: AnonymousRecordCommand ): AnonymousRecordCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {if( !o ) return null;
+let r = {} as any;
+r.key = CTSType["(int:Value,Guid:Id)"].json( o.key );
+r.keyTuple = o.keyTuple;
+r.keyHybrid = CTSType["(int,Guid:Id)"].json( o.keyHybrid );
+r.keyList = CTSType["L((int:Value,Guid:Id))"].json( o.keyList );
+r.keySet = CTSType["S((int:Value,Guid:Id))"].json( o.keySet );
+r.keyDictionary = CTSType["O((int:Value,Guid:Id))"].json( o.keyDictionary );
+return r;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new AnonymousRecordCommand(
+CTSType["(int:Value,Guid:Id)"].nosj( o.key ),
+CTSType["(int,Guid)"].nosj( o.keyTuple ),
+CTSType["(int,Guid:Id)"].nosj( o.keyHybrid ),
+CTSType["L((int:Value,Guid:Id))"].nosj( o.keyList ),
+CTSType["S((int:Value,Guid:Id))"].nosj( o.keySet ),
+CTSType["O((int:Value,Guid:Id))"].nosj( o.keyDictionary ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.ICommandAbs": {
+name: "CK.TypeScript.Tests.CrisLike.ICommandAbs",
+},
+"CK.TypeScript.Tests.CrisLike.ICommandAbsWithNullableKey": {
+name: "CK.TypeScript.Tests.CrisLike.ICommandAbsWithNullableKey",
+},
+"CK.TypeScript.Tests.CrisLike.ICommandAbsWithResult": {
+name: "CK.TypeScript.Tests.CrisLike.ICommandAbsWithResult",
+},
+"CK.TypeScript.Tests.CrisLike.ICommandCommand": {
+name: "CK.TypeScript.Tests.CrisLike.ICommandCommand",
+set( o: CommandCommand ): CommandCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {if( !o ) return null;
+let r = {} as any;
+r.key = CTSType.toTypedJson( o.key );
+r.keyList = CTSType["L(CK.CrisLike.ICommand)"].json( o.keyList );
+r.keySet = CTSType["S(ExtendedCultureInfo)"].json( o.keySet );
+r.keyDictionary = CTSType["O(CK.CrisLike.ICommand)"].json( o.keyDictionary );
+return r;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new CommandCommand(
+CTSType.fromTypedJson( o.key ),
+CTSType["L(CK.CrisLike.ICommand)"].nosj( o.keyList ),
+CTSType["S(ExtendedCultureInfo)"].nosj( o.keySet ),
+CTSType["O(CK.CrisLike.ICommand)"].nosj( o.keyDictionary ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.IIntCommand": {
+name: "CK.TypeScript.Tests.CrisLike.IIntCommand",
+set( o: IntCommand ): IntCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {if( !o ) return null;
+let r = {} as any;
+r.key = o.key;
+r.keyList = o.keyList;
+r.keySet = CTSType["S(int)"].json( o.keySet );
+r.keyDictionary = CTSType["O(int)"].json( o.keyDictionary );
+return r;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new IntCommand(
+CTSType["int"].nosj( o.key ),
+CTSType["L(int)"].nosj( o.keyList ),
+CTSType["S(int)"].nosj( o.keySet ),
+CTSType["O(int)"].nosj( o.keyDictionary ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.INamedRecordCommand": {
+name: "CK.TypeScript.Tests.CrisLike.INamedRecordCommand",
+set( o: NamedRecordCommand ): NamedRecordCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {if( !o ) return null;
+let r = {} as any;
+r.key = o.key;
+r.keyList = o.keyList;
+r.keySet = CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keySet );
+r.keyDictionary = CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keyDictionary );
+return r;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new NamedRecordCommand(
+CTSType["CK.TypeScript.Tests.CrisLike.NamedRecord"].nosj( o.key ),
+CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyList ),
+CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keySet ),
+CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyDictionary ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.INamedRecordWithResultCommand": {
+name: "CK.TypeScript.Tests.CrisLike.INamedRecordWithResultCommand",
+set( o: NamedRecordWithResultCommand ): NamedRecordWithResultCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {if( !o ) return null;
+let r = {} as any;
+r.key = o.key;
+r.keyList = o.keyList;
+r.keySet = CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keySet );
+r.keyDictionary = CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keyDictionary );
+r.keyListOfNullable = o.keyListOfNullable;
+return r;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new NamedRecordWithResultCommand(
+CTSType["CK.TypeScript.Tests.CrisLike.NamedRecord"].nosj( o.key ),
+CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyList ),
+CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keySet ),
+CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyDictionary ),
+CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord?)"].nosj( o.keyListOfNullable ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.IResult": {
+name: "CK.TypeScript.Tests.CrisLike.IResult",
+set( o: Result ): Result {  (o as any)[SymCTS] = this; return o; },
 json( o: any ) {return o;
 },
 nosj( o: any ) {if( o == null ) return undefined;
-return new SomeCommand(
-CTSType["Guid"].nosj( o.actionId ),
-CTSType["int"].nosj( o.actorId ) );
+return new Result(
+CTSType["int"].nosj( o.result ),
+CTSType["string"].nosj( o.superResult ) );
 },
 },
 "CK.TypeScript.Tests.CrisLike.ISimpleCommand": {
@@ -89,74 +199,15 @@ return new SimplestCommand(
  );
 },
 },
-"CK.TypeScript.Tests.CrisLike.IWithObjectCommand": {
-name: "CK.TypeScript.Tests.CrisLike.IWithObjectCommand",
-set( o: WithObjectCommand ): WithObjectCommand {  (o as any)[SymCTS] = this; return o; },
+"CK.TypeScript.Tests.CrisLike.ISomeCommand": {
+name: "CK.TypeScript.Tests.CrisLike.ISomeCommand",
+set( o: SomeCommand ): SomeCommand {  (o as any)[SymCTS] = this; return o; },
 json( o: any ) {return o;
 },
 nosj( o: any ) {if( o == null ) return undefined;
-return new WithObjectCommand(
-CTSType["int"].nosj( o.power ),
-CTSType["int"].nosj( o.powerPoco ),
-CTSType["string"].nosj( o.deviceId ),
+return new SomeCommand(
+CTSType["Guid"].nosj( o.actionId ),
 CTSType["int"].nosj( o.actorId ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.IResult": {
-name: "CK.TypeScript.Tests.CrisLike.IResult",
-set( o: Result ): Result {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {return o;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new Result(
-CTSType["int"].nosj( o.result ),
-CTSType["string"].nosj( o.superResult ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.IWithSecondaryCommand": {
-name: "CK.TypeScript.Tests.CrisLike.IWithSecondaryCommand",
-set( o: WithSecondaryCommand ): WithSecondaryCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {return o;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new WithSecondaryCommand(
-CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.nullableCmdWithSetter ),
-CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdWithSetter ),
-CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdAuto ),
-CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondary ),
-CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondaryAuto ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.IItemQuery": {
-name: "CK.TypeScript.Tests.CrisLike.IItemQuery",
-set( o: ItemQuery ): ItemQuery {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {return o;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new ItemQuery(
- );
-},
-},
-"CK.TypeScript.Tests.CrisLike.ICommandAbs": {
-name: "CK.TypeScript.Tests.CrisLike.ICommandAbs",
-},
-"CK.TypeScript.Tests.CrisLike.IIntCommand": {
-name: "CK.TypeScript.Tests.CrisLike.IIntCommand",
-set( o: IntCommand ): IntCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {if( !o ) return null;
-let r = {} as any;
-r.key = o.key;
-r.keyList = o.keyList;
-r.keySet = CTSType["S(int)"].json( o.keySet );
-r.keyDictionary = CTSType["O(int)"].json( o.keyDictionary );
-return r;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new IntCommand(
-CTSType["int"].nosj( o.key ),
-CTSType["L(int)"].nosj( o.keyList ),
-CTSType["S(int)"].nosj( o.keySet ),
-CTSType["O(int)"].nosj( o.keyDictionary ) );
 },
 },
 "CK.TypeScript.Tests.CrisLike.IStringCommand": {
@@ -176,6 +227,33 @@ CTSType["string"].nosj( o.key ),
 CTSType["L(string)"].nosj( o.keyList ),
 CTSType["S(string)"].nosj( o.keySet ),
 CTSType["O(string)"].nosj( o.keyDictionary ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.IWithObjectCommand": {
+name: "CK.TypeScript.Tests.CrisLike.IWithObjectCommand",
+set( o: WithObjectCommand ): WithObjectCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {return o;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new WithObjectCommand(
+CTSType["int"].nosj( o.power ),
+CTSType["int"].nosj( o.powerPoco ),
+CTSType["string"].nosj( o.deviceId ),
+CTSType["int"].nosj( o.actorId ) );
+},
+},
+"CK.TypeScript.Tests.CrisLike.IWithSecondaryCommand": {
+name: "CK.TypeScript.Tests.CrisLike.IWithSecondaryCommand",
+set( o: WithSecondaryCommand ): WithSecondaryCommand {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {return o;
+},
+nosj( o: any ) {if( o == null ) return undefined;
+return new WithSecondaryCommand(
+CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.nullableCmdWithSetter ),
+CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdWithSetter ),
+CTSType["CK.TypeScript.Tests.CrisLike.IWithObjectCommand"].nosj( o.cmdAuto ),
+CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondary ),
+CTSType["L(CK.TypeScript.Tests.CrisLike.IWithObjectCommand)"].nosj( o.listSecondaryAuto ) );
 },
 },
 "int": {
@@ -201,92 +279,14 @@ CTSType["int"].nosj( o.value ) ?? 0,
 CTSType["string"].nosj( o.name ) ?? "" );
 },
 },
-"CK.TypeScript.Tests.CrisLike.INamedRecordCommand": {
-name: "CK.TypeScript.Tests.CrisLike.INamedRecordCommand",
-set( o: NamedRecordCommand ): NamedRecordCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {if( !o ) return null;
-let r = {} as any;
-r.key = o.key;
-r.keyList = o.keyList;
-r.keySet = CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keySet );
-r.keyDictionary = CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keyDictionary );
-return r;
+"CK.TypeScript.Tests.CrisLike.IItemQuery": {
+name: "CK.TypeScript.Tests.CrisLike.IItemQuery",
+set( o: ItemQuery ): ItemQuery {  (o as any)[SymCTS] = this; return o; },
+json( o: any ) {return o;
 },
 nosj( o: any ) {if( o == null ) return undefined;
-return new NamedRecordCommand(
-CTSType["CK.TypeScript.Tests.CrisLike.NamedRecord"].nosj( o.key ),
-CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyList ),
-CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keySet ),
-CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyDictionary ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.IAnonymousRecordCommand": {
-name: "CK.TypeScript.Tests.CrisLike.IAnonymousRecordCommand",
-set( o: AnonymousRecordCommand ): AnonymousRecordCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {if( !o ) return null;
-let r = {} as any;
-r.key = CTSType["(int:Value,Guid:Id)"].json( o.key );
-r.keyTuple = o.keyTuple;
-r.keyHybrid = CTSType["(int,Guid:Id)"].json( o.keyHybrid );
-r.keyList = CTSType["L((int:Value,Guid:Id))"].json( o.keyList );
-r.keySet = CTSType["S((int:Value,Guid:Id))"].json( o.keySet );
-r.keyDictionary = CTSType["O((int:Value,Guid:Id))"].json( o.keyDictionary );
-return r;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new AnonymousRecordCommand(
-CTSType["(int:Value,Guid:Id)"].nosj( o.key ),
-CTSType["(int,Guid)"].nosj( o.keyTuple ),
-CTSType["(int,Guid:Id)"].nosj( o.keyHybrid ),
-CTSType["L((int:Value,Guid:Id))"].nosj( o.keyList ),
-CTSType["S((int:Value,Guid:Id))"].nosj( o.keySet ),
-CTSType["O((int:Value,Guid:Id))"].nosj( o.keyDictionary ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.ICommandAbsWithNullableKey": {
-name: "CK.TypeScript.Tests.CrisLike.ICommandAbsWithNullableKey",
-},
-"CK.TypeScript.Tests.CrisLike.ICommandCommand": {
-name: "CK.TypeScript.Tests.CrisLike.ICommandCommand",
-set( o: CommandCommand ): CommandCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {if( !o ) return null;
-let r = {} as any;
-r.key = CTSType.toTypedJson( o.key );
-r.keyList = CTSType["L(CK.CrisLike.ICommand)"].json( o.keyList );
-r.keySet = CTSType["S(ExtendedCultureInfo)"].json( o.keySet );
-r.keyDictionary = CTSType["O(CK.CrisLike.ICommand)"].json( o.keyDictionary );
-return r;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new CommandCommand(
-CTSType.fromTypedJson( o.key ),
-CTSType["L(CK.CrisLike.ICommand)"].nosj( o.keyList ),
-CTSType["S(ExtendedCultureInfo)"].nosj( o.keySet ),
-CTSType["O(CK.CrisLike.ICommand)"].nosj( o.keyDictionary ) );
-},
-},
-"CK.TypeScript.Tests.CrisLike.ICommandAbsWithResult": {
-name: "CK.TypeScript.Tests.CrisLike.ICommandAbsWithResult",
-},
-"CK.TypeScript.Tests.CrisLike.INamedRecordWithResultCommand": {
-name: "CK.TypeScript.Tests.CrisLike.INamedRecordWithResultCommand",
-set( o: NamedRecordWithResultCommand ): NamedRecordWithResultCommand {  (o as any)[SymCTS] = this; return o; },
-json( o: any ) {if( !o ) return null;
-let r = {} as any;
-r.key = o.key;
-r.keyList = o.keyList;
-r.keySet = CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keySet );
-r.keyDictionary = CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].json( o.keyDictionary );
-r.keyListOfNullable = o.keyListOfNullable;
-return r;
-},
-nosj( o: any ) {if( o == null ) return undefined;
-return new NamedRecordWithResultCommand(
-CTSType["CK.TypeScript.Tests.CrisLike.NamedRecord"].nosj( o.key ),
-CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyList ),
-CTSType["S(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keySet ),
-CTSType["O(CK.TypeScript.Tests.CrisLike.NamedRecord)"].nosj( o.keyDictionary ),
-CTSType["L(CK.TypeScript.Tests.CrisLike.NamedRecord?)"].nosj( o.keyListOfNullable ) );
+return new ItemQuery(
+ );
 },
 },
 "CK.TypeScript.Tests.TSTests.FullTSTests.ITestSerializationCommand": {

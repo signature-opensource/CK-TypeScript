@@ -62,19 +62,58 @@ public partial class PocoTypeScriptTests
         File.Exists( targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/NotGeneratedByDefault.ts" ) ).ShouldBeTrue();
     }
 
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<INotGeneratedByDefault>]
+    public sealed class RegistersNotGeneratedByDefaultPackage : TypeScriptPackage { }
+
     [Test]
-    public async Task no_TypeScript_attribute_is_generated_when_Type_appears_in_Aspect_Async()
+    public async Task no_TypeScript_attribute_is_generated_when_a_package_registers_it_Async()
     {
-        // NotGeneratedByDefault is generated because it is configured.
+        // NotGeneratedByDefault is generated because a package of the client registers it.
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( INotGeneratedByDefault ) );
-        engineConfig.FirstBinPath.Types.Add( typeof( INotGeneratedByDefault ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( INotGeneratedByDefault ), typeof( RegistersNotGeneratedByDefaultPackage ) );
         await engineConfig.RunSuccessfullyAsync();
 
         File.ReadAllText( targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/NotGeneratedByDefault.ts" ) )
             .ShouldContain( "export class NotGeneratedByDefault" );
+    }
+
+    [TypeScriptType( Folder = "Configured" )]
+    public partial interface IConfiguredByItself : IPoco
+    {
+        int Power { get; set; }
+    }
+
+    // A registration without settings keeps the settings of the type; one that sets the same value too.
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IConfiguredByItself>]
+    public sealed class RegistersConfiguredPackage : TypeScriptPackage { }
+
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IConfiguredByItself>( Folder = "Configured" )]
+    public sealed class RegistersConfiguredSamePackage : TypeScriptPackage { }
+
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IConfiguredByItself>( Folder = "Elsewhere" )]
+    public sealed class RegistersConfiguredElsewherePackage : TypeScriptPackage { }
+
+    [Test]
+    public async Task a_registration_keeps_the_settings_of_the_type_and_can_not_change_them_Async()
+    {
+        var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
+        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( IConfiguredByItself ), typeof( RegistersConfiguredPackage ), typeof( RegistersConfiguredSamePackage ) );
+        await engineConfig.RunSuccessfullyAsync();
+        File.Exists( targetProjectPath.Combine( "ck-gen/Configured/ConfiguredByItself.ts" ) ).ShouldBeTrue();
+
+        engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( IConfiguredByItself ), typeof( RegistersConfiguredElsewherePackage ) );
+        await engineConfig.GetFailedAutomaticServicesAsync( "[RegisterTypeScriptType] on 'CK.TypeScript.Tests.PocoTypeScriptTests.RegistersConfiguredElsewherePackage' overrides current 'PocoTypeScriptTests.IConfiguredByItself' configuration." );
     }
 
     [ExternalName( "ReservedNames" )]
@@ -87,13 +126,17 @@ public partial class PocoTypeScriptTests
         int Power { get; set; }
     }
 
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IReservedNames>]
+    public sealed class RegistersReservedNamesPackage : TypeScriptPackage { }
+
     [Test]
     public async Task a_field_named_after_a_reserved_word_is_a_valid_constructor_parameter_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IReservedNames ) );
-        engineConfig.FirstBinPath.Types.Add( typeof( IReservedNames ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( IReservedNames ), typeof( RegistersReservedNamesPackage ) );
         await engineConfig.RunSuccessfullyAsync();
 
         var ts = File.ReadAllText( targetProjectPath.Combine( "ck-gen/CK/TypeScript/Tests/ReservedNames.ts" ) );
@@ -119,7 +162,7 @@ public partial class PocoTypeScriptTests
     {
         var targetProjectPath = TestHelper.GetTypeScriptInlineTargetProjectPath();
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration();
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IRecursive ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( IRecursive ) );
         await engineConfig.RunSuccessfullyAsync();
     }

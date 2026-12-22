@@ -100,28 +100,18 @@ public partial class PocoRestrictionTests
         File.Exists( targetProjectPath.Combine( "ck-gen/Elsewhere/RestrictedInSetWithAttribute.ts" ) ).ShouldBeTrue();
     }
 
-    [Test]
-    public async Task a_configured_Poco_type_must_be_in_the_restriction_Async()
-    {
-        var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
-        var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IRestrictedOut ) );
-        engineConfig.FirstBinPath.Types.Add( typeof( RestrictPocoTypes ), typeof( IRestrictedInSet ) );
-        await engineConfig.GetFailedAutomaticServicesAsync( "The Poco type 'CK.TypeScript.Tests.PocoRestrictionTests.IRestrictedOut' is registered by the \"TypeScript:Types\" of the client 'Client' but it is not in the test set. Add 'CK.TypeScript.Tests.PocoRestrictionTests.IRestrictedOut' to the test set." );
-    }
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IRestrictedOut>]
+    public sealed class RegistersRestrictedOutPackage : TypeScriptPackage { }
 
     [Test]
-    public async Task a_Poco_type_listed_without_settings_is_useless_with_a_restriction_Async()
+    public async Task a_registered_Poco_type_must_be_in_the_restriction_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IRestrictedInSet ) );
-        engineConfig.FirstBinPath.Types.Add( typeof( RestrictPocoTypes ) );
-        using( TestHelper.Monitor.CollectTexts( out var texts ) )
-        {
-            await engineConfig.RunSuccessfullyAsync();
-            texts.ShouldContain( "The Poco type 'CK.TypeScript.Tests.PocoRestrictionTests.IRestrictedInSet' is listed by the \"TypeScript:Types\" of the client 'Client' without TypeScript settings: it is useless, the test set brings it." );
-        }
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
+        engineConfig.FirstBinPath.Types.Add( typeof( RestrictPocoTypes ), typeof( IRestrictedInSet ), typeof( IRestrictedOut ), typeof( RegistersRestrictedOutPackage ) );
+        await engineConfig.GetFailedAutomaticServicesAsync( "The Poco type 'CK.TypeScript.Tests.PocoRestrictionTests.IRestrictedOut' is registered by the TypeScript package 'CK.TypeScript.Tests.PocoRestrictionTests+RegistersRestrictedOutPackage' but it is not in the test set. Add 'CK.TypeScript.Tests.PocoRestrictionTests.IRestrictedOut' to the test set." );
     }
 }
 

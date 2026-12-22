@@ -100,16 +100,6 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     public bool? GenerateDocumentation { get; init; }
 
     /// <summary>
-    /// Gets the types that the client generates, with their TypeScript settings: a type (it must have a TypeScript
-    /// generator), a TypeScript package (a root of the packages of the client) or a type name pattern (it registers the
-    /// exchangeable Poco types of the App and lists the packages of the client that it matches; it can only configure the
-    /// <see cref="TypeScriptTypeConfiguration.Folder"/>). The type set of the client says which packages it has, its
-    /// frontier which Poco types it exchanges.
-    /// </summary>
-    [Compile]
-    public IReadOnlyList<TypeScriptTypeConfiguration>? Types { get; init; }
-
-    /// <summary>
     /// Gets the path of the target project: relative to the host's project when it is under it, absolute otherwise.
     /// Written by the engine (the resolved <see cref="TargetProjectPath"/>), never by the configuration.
     /// </summary>
@@ -122,41 +112,4 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     /// </summary>
     [Compile]
     public IReadOnlyDictionary<string, string> Facts { get; init; } = new Dictionary<string, string>();
-}
-
-/// <summary>
-/// The TypeScript settings of a type (or of the types that match a pattern) of a client: see <see cref="TypeScriptClientConfiguration.Types"/>.
-/// The same settings as the ones of <see cref="TypeScriptTypeAttribute"/>.
-/// </summary>
-public sealed class TypeScriptTypeConfiguration : IConfigurationModel
-{
-    /// <summary>
-    /// Gets the assembly qualified name of the type, or a pattern of type names.
-    /// </summary>
-    public required string Name { get; init; }
-
-    /// <summary>
-    /// Gets the TypeScript name of the type.
-    /// </summary>
-    public string? TypeName { get; init; }
-
-    /// <summary>
-    /// Gets the folder of the TypeScript file of the type, relative to the "ck-gen" folder.
-    /// </summary>
-    public string? Folder { get; init; }
-
-    /// <summary>
-    /// Gets the name of the TypeScript file of the type.
-    /// </summary>
-    public string? FileName { get; init; }
-
-    /// <summary>
-    /// Gets the assembly qualified name of a type whose TypeScript file holds this one.
-    /// </summary>
-    public string? SameFileAs { get; init; }
-
-    /// <summary>
-    /// Gets the assembly qualified name of a type whose TypeScript folder holds this one.
-    /// </summary>
-    public string? SameFolderAs { get; init; }
 }

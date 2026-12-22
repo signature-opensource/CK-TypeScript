@@ -89,6 +89,12 @@ public partial class FullTSTests
         IDictionary<Guid, IWithReadOnly?> TypedDic2 { get; }
     }
 
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IWithReadOnly>]
+    [RegisterTypeScriptType<IWithDefaults>]
+    [RegisterTypeScriptType<IWithTyped>]
+    public sealed class GlobalEnvPackage : TypeScriptPackage { }
+
     [Test]
     public async Task TypeScriptRunner_with_global_CKTypeScriptEnv_Async()
     {
@@ -96,12 +102,13 @@ public partial class FullTSTests
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         var types = new[]
         {
+            typeof( GlobalEnvPackage ),
             typeof( IWithReadOnly ),
             typeof( IWithDefaults ),
             typeof( IWithTyped )
         };
         configuration.FirstBinPath.Types.Add( types );
-        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, types );
+        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         await configuration.RunSuccessfullyAsync();
 
         await using var runner = TestHelper.CreateTypeScriptRunner( targetProjectPath,
@@ -150,6 +157,34 @@ public partial class FullTSTests
         Decimal Decimal { get; set; }
     }
 
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<ISomeCommand>]
+    [RegisterTypeScriptType<ISomeIsCriticalAndReturnsIntCommand>]
+    [RegisterTypeScriptType<ISimpleCommand>]
+    [RegisterTypeScriptType<ISimplestCommand>]
+    [RegisterTypeScriptType<IWithObjectCommand>]
+    [RegisterTypeScriptType<IWithObjectSpecializedAsPocoCommand>]
+    [RegisterTypeScriptType<IWithObjectSpecializedAsSuperPocoCommand>]
+    [RegisterTypeScriptType<IResult>]
+    [RegisterTypeScriptType<ISuperResult>]
+    [RegisterTypeScriptType<IWithSecondaryCommand>]
+    [RegisterTypeScriptType<IItemQueryExt>]
+    [RegisterTypeScriptType<ICommandAbs>]
+    [RegisterTypeScriptType<IIntCommand>]
+    [RegisterTypeScriptType<IStringCommand>]
+    [RegisterTypeScriptType<NamedRecord>]
+    [RegisterTypeScriptType<INamedRecordCommand>]
+    [RegisterTypeScriptType<IAnonymousRecordCommand>]
+    [RegisterTypeScriptType<ICommandAbsWithNullableKey>]
+    [RegisterTypeScriptType<ICommandCommand>]
+    [RegisterTypeScriptType<ICommandAbsWithResult>]
+    [RegisterTypeScriptType<INamedRecordWithResultCommand>]
+    [RegisterTypeScriptType<ITestSerializationCommand>]
+    [RegisterTypeScriptType<IWithDecimalCommand>]
+    [RegisterTypeScriptType<IWithULongCommand>]
+    [RegisterTypeScriptType<IWithBigIntegerCommand>]
+    public sealed class CrisLikeCommandsPackage : TypeScriptPackage { }
+
     [Test]
     public async Task CrisLike_commands_and_results_Async()
     {
@@ -157,6 +192,7 @@ public partial class FullTSTests
 
         var tsTypes = new[]
         {
+            typeof( CrisLikeCommandsPackage ),
             // SampleCommands
             typeof( ISomeCommand ),
             typeof( ISomeIsCriticalAndReturnsIntCommand ),
@@ -199,7 +235,7 @@ public partial class FullTSTests
                                               typeof( IUbiquitousValues ),
                                               typeof( CommonPocoJsonSupport ),
                                               typeof( FakeTypeScriptCrisCommandGenerator ) );
-        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
 
         await configuration.RunSuccessfullyAsync();
 
@@ -216,14 +252,18 @@ public partial class FullTSTests
     // NormalizedCultureInfo.codeDefault is created when its module is loaded and its constructor tags it with its
     // CTSType entry: when CTSType.ts is the first module loaded (it imports NormalizedCultureInfo), CTSType must not be
     // read before the end of its module (see the src/culture.spec.ts).
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<IWithCulture>]
+    public sealed class WithCulturePackage : TypeScriptPackage { }
+
     [Test]
     public async Task CTSType_can_be_the_first_module_loaded_with_a_culture_Async()
     {
         var targetProjectPath = TestHelper.GetTypeScriptInlineTargetProjectPath();
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         // CommonPocoJsonSupport: the serialization, so the CTSType.
-        configuration.FirstBinPath.Types.Add( typeof( IWithCulture ), typeof( CommonPocoJsonSupport ) );
-        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IWithCulture ) );
+        configuration.FirstBinPath.Types.Add( typeof( IWithCulture ), typeof( WithCulturePackage ), typeof( CommonPocoJsonSupport ) );
+        configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         await configuration.RunSuccessfullyAsync();
 
         await using var runner = TestHelper.CreateTypeScriptRunner( targetProjectPath );

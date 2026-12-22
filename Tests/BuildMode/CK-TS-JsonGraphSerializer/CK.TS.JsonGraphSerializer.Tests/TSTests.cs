@@ -17,6 +17,13 @@ public partial class MultipleTypeScriptTests
         float Value { get; set; }
     }
 
+    // The clients generate the ISamplePoco: a package registers it.
+    [TypeScriptPackage]
+    [RegisterTypeScriptType<ISamplePoco>]
+    public sealed class SamplePocoPackage : TypeScriptPackage
+    {
+    }
+
     [TypeScriptPackage]
     [TypeScriptImportLibrary( "axios", ">=0.0.0-0", DependencyKind.Dependency )]
     public sealed class BringAxiosPackageAsDependency : TypeScriptPackage
@@ -38,10 +45,10 @@ public partial class MultipleTypeScriptTests
         engineConfig.BasePath = TestHelper.TestProjectFolder;
         var binPath = engineConfig.FirstBinPath;
         binPath.Assemblies.Add( "CK.TS.JsonGraphSerializer" );
-        binPath.Types.Add( typeof( ISamplePoco ), typeof( BringAxiosPackageAsDependency ), typeof( BringRxJSPackageAsPeerDependency ) );
+        binPath.Types.Add( typeof( ISamplePoco ), typeof( SamplePocoPackage ), typeof( BringAxiosPackageAsDependency ), typeof( BringRxJSPackageAsPeerDependency ) );
         // Two clients, with the default IntegrationMode (Inline).
-        binPath.EnsureTypeScriptClient( "C1", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C1";
-        binPath.EnsureTypeScriptClient( "C2", typeof( ISamplePoco ) )["TargetProjectPath"] = "Clients/C2";
+        binPath.EnsureTypeScriptClient( "C1" )["TargetProjectPath"] = "Clients/C1";
+        binPath.EnsureTypeScriptClient( "C2" )["TargetProjectPath"] = "Clients/C2";
 
         await engineConfig.RunSuccessfullyAsync();
 

@@ -29,13 +29,17 @@ public static partial class TSTestHelperExtensions
     /// Obtained from <see cref="GetTypeScriptInlineTargetProjectPath(IMonitorTestHelper, string?)"/> or one of
     /// the other similar methods.
     /// </param>
-    /// <param name="tsTypes">The types to generate in TypeScript.</param>
+    /// <param name="packages">
+    /// The TypeScript packages of the client: the roots of its type set (they are added to the BinPath). A client generates
+    /// what its packages register (<see cref="RegisterTypeScriptTypeAttribute{T}"/>) and what its frontier brings: a test
+    /// declares the types that it generates with a test package.
+    /// </param>
     /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
     public static JsonObject EnsureTypeScriptConfigurationAspect( this BinPathConfiguration binPath,
                                                                   NormalizedPath targetProjectPath,
-                                                                  params Type[] tsTypes )
+                                                                  params Type[] packages )
     {
-        return EnsureTypeScriptConfigurationAspect( binPath, DefaultClientName, targetProjectPath, tsTypes );
+        return EnsureTypeScriptConfigurationAspect( binPath, DefaultClientName, targetProjectPath, packages );
     }
 
     /// <summary>
@@ -49,12 +53,16 @@ public static partial class TSTestHelperExtensions
     /// Obtained from <see cref="GetTypeScriptInlineTargetProjectPath(IMonitorTestHelper, string?)"/> or one of
     /// the other similar methods.
     /// </param>
-    /// <param name="tsTypes">The types to generate in TypeScript.</param>
+    /// <param name="packages">
+    /// The TypeScript packages of the client: the roots of its type set (they are added to the BinPath). A client generates
+    /// what its packages register (<see cref="RegisterTypeScriptTypeAttribute{T}"/>) and what its frontier brings: a test
+    /// declares the types that it generates with a test package.
+    /// </param>
     /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
     public static JsonObject EnsureTypeScriptConfigurationAspect( this BinPathConfiguration binPath,
                                                                   string clientName,
                                                                   NormalizedPath targetProjectPath,
-                                                                  params Type[] tsTypes )
+                                                                  params Type[] packages )
     {
         // The target path is (or is below) a path that the TestHelper methods give.
         var mode = targetProjectPath.Parts.LastOrDefault( p => p is "TSGeneratedOnly" or "TSInlineTests" );
@@ -69,7 +77,7 @@ public static partial class TSTestHelperExtensions
                                                         - GetTypeScriptInlineTargetProjectPath()
                                                         """ )
         };
-        var ts = EnsureTypeScriptClient( binPath, clientName, tsTypes );
+        var ts = EnsureTypeScriptClient( binPath, clientName, packages );
         ts[nameof( TypeScriptClientConfiguration.TargetProjectPath )] = targetProjectPath.Path;
         if( testMode == GenerateMode.GenerateOnly )
         {
@@ -89,17 +97,20 @@ public static partial class TSTestHelperExtensions
     ///   <item>The configuration of the AppContext of the run (<see cref="EngineTestHelperExtensions.EnsureAppContextConfiguration(EngineConfiguration)"/>)
     ///   gets a party ("AppIdentity", unless the test declares one) and its client ("Local:PartyClient:{clientName}")
     ///   with its "TypeScript" section.</item>
-    ///   <item>The BinPath gets the client's type set (named after the client) whose types are the TypeScript packages and
-    ///   groups among the <paramref name="tsTypes"/> (its roots), the other <paramref name="tsTypes"/> (the set would register
-    ///   its Pocos), and the types that read the client (<see cref="PartyComponentDirectory"/> and <see cref="TypeScriptClientFeatureDriver"/>).</item>
-    ///   <item>The <paramref name="tsTypes"/> are also the "Types" of the "TypeScript" section: they are generated.</item>
+    ///   <item>The BinPath gets the <paramref name="packages"/>, the client's type set (named after the client) whose types
+    ///   are the <paramref name="packages"/> (its roots), and the types that read the client (<see cref="PartyComponentDirectory"/>
+    ///   and <see cref="TypeScriptClientFeatureDriver"/>).</item>
     /// </list>
     /// </summary>
     /// <param name="binPath">This BinPath configuration to configure.</param>
     /// <param name="clientName">The client name (letters and digits, starting with a letter).</param>
-    /// <param name="tsTypes">The types to generate in TypeScript.</param>
+    /// <param name="packages">
+    /// The TypeScript packages of the client: the roots of its type set (they are added to the BinPath). A client generates
+    /// what its packages register (<see cref="RegisterTypeScriptTypeAttribute{T}"/>) and what its frontier brings: a test
+    /// declares the types that it generates with a test package.
+    /// </param>
     /// <returns>The "TypeScript" section of the client, that the test can change until the run.</returns>
-    public static JsonObject EnsureTypeScriptClient( this BinPathConfiguration binPath, string clientName, params Type[] tsTypes )
+    public static JsonObject EnsureTypeScriptClient( this BinPathConfiguration binPath, string clientName, params Type[] packages )
     {
         Throw.CheckNotNullArgument( binPath );
         Throw.CheckNotNullOrWhiteSpaceArgument( clientName );
@@ -115,12 +126,14 @@ public static partial class TSTestHelperExtensions
             clientSet = new TypeSetConfiguration( clientName );
             binPath.AddTypeSet( clientSet );
         }
-        // A package restricts the packages of the client (a root of its set); the other types are members of the set when
-        // they are in the BinPath (in the set, a Poco would be registered by the set: useless with a frontier).
-        foreach( var t in tsTypes )
+        // A package restricts the packages of the client (a root of its set). The "Types" of a client are packages: a Poco
+        // travels by its frontier, a type is generated when a package registers it.
+        foreach( var t in packages )
         {
-            if( t.GetCustomAttributes( inherit: false ).OfType<ITypeScriptGroupOrPackageAttribute>().Any() ) clientSet.Types.Add( t );
-            else binPath.Types.Add( t );
+            Throw.CheckArgument( $"'{t:C}' is not a TypeScript package: a client generates what its packages register ([RegisterTypeScriptType]) and what its frontier brings, a test declares the types that it generates with a test package.",
+                                 t.GetCustomAttributes( inherit: false ).OfType<ITypeScriptGroupOrPackageAttribute>().Any() );
+            clientSet.Types.Add( t );
+            binPath.Types.Add( t );
         }
         // The App of the BinPath: "App" for the single App, "Apps:{Name}" otherwise (the BinPaths must be added first).
         var appContext = binPath.Owner.EnsureAppContextConfiguration();
@@ -133,10 +146,6 @@ public static partial class TSTestHelperExtensions
         var ts = new JsonObject();
         client[TypeScriptAppBuilderContributor.FeatureName] = ts;
         _tsSections.AddOrUpdate( ts, binPath );
-        if( tsTypes.Length > 0 )
-        {
-            ts[nameof( TypeScriptClientConfiguration.Types )] = new JsonArray( tsTypes.Select( t => (JsonNode?)new JsonObject { ["Name"] = t.GetWeakAssemblyQualifiedName() } ).ToArray() );
-        }
         return ts;
 
         static JsonObject Ensure( JsonObject o, string key )
@@ -204,64 +213,6 @@ public static partial class TSTestHelperExtensions
             compiled.Remove( k );
         }
         for( int i = 0; i < frontier.Length; ++i ) compiled[$"{path}:Types:{i}"] = frontier[i];
-        if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is JsonArray types )
-        {
-            foreach( var alone in types.OfType<JsonObject>()
-                                       .Where( o => o.Count == 1
-                                                    && (string?)o["Name"] is string n
-                                                    && Type.GetType( n, throwOnError: false ) is Type t
-                                                    && typeof( IPoco ).IsAssignableFrom( t ) )
-                                       .ToList() )
-            {
-                types.Remove( alone );
-            }
-            if( types.Count == 0 ) typeScript.Remove( nameof( TypeScriptClientConfiguration.Types ) );
-        }
-        return typeScript;
-    }
-
-    /// <summary>
-    /// Adds the TypeScript settings of a type to this "TypeScript" section of a client (its "Types").
-    /// </summary>
-    /// <param name="typeScript">The "TypeScript" section of a client.</param>
-    /// <param name="type">The type.</param>
-    /// <param name="settings">The TypeScript settings of the type (none: the type is generated with its default settings).</param>
-    /// <returns>This section.</returns>
-    public static JsonObject AddType( this JsonObject typeScript, Type type, TypeScriptTypeAttribute? settings = null )
-    {
-        Throw.CheckNotNullArgument( type );
-        return AddType( typeScript, type.GetWeakAssemblyQualifiedName()!, settings );
-    }
-
-    /// <summary>
-    /// Adds the TypeScript settings of a type or a type name pattern to this "TypeScript" section of a client (its "Types").
-    /// An existing entry with the same name is replaced.
-    /// </summary>
-    /// <param name="typeScript">The "TypeScript" section of a client.</param>
-    /// <param name="name">The assembly qualified type name or a type name pattern.</param>
-    /// <param name="settings">The TypeScript settings (only the Folder for a pattern).</param>
-    /// <returns>This section.</returns>
-    public static JsonObject AddType( this JsonObject typeScript, string name, TypeScriptTypeAttribute? settings = null )
-    {
-        Throw.CheckNotNullArgument( typeScript );
-        Throw.CheckNotNullOrWhiteSpaceArgument( name );
-        if( typeScript[nameof( TypeScriptClientConfiguration.Types )] is not JsonArray types )
-        {
-            types = new JsonArray();
-            typeScript[nameof( TypeScriptClientConfiguration.Types )] = types;
-        }
-        var existing = types.FirstOrDefault( t => t is JsonObject o && (string?)o["Name"] == name );
-        if( existing != null ) types.Remove( existing );
-        var e = new JsonObject { ["Name"] = name };
-        if( settings != null )
-        {
-            if( settings.TypeName != null ) e["TypeName"] = settings.TypeName;
-            if( settings.Folder != null ) e["Folder"] = settings.Folder;
-            if( settings.FileName != null ) e["FileName"] = settings.FileName;
-            if( settings.SameFileAs != null ) e["SameFileAs"] = settings.SameFileAs.GetWeakAssemblyQualifiedName();
-            if( settings.SameFolderAs != null ) e["SameFolderAs"] = settings.SameFolderAs.GetWeakAssemblyQualifiedName();
-        }
-        types.Add( e );
         return typeScript;
     }
 }

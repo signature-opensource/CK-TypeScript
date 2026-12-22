@@ -20,7 +20,7 @@ namespace CK.TypeScript.Tests.Globbing
     }
 
     /// <summary>
-    /// A regular class: a pattern ignores it (an explicit type would require a TypeScript code generator).
+    /// A regular class: no TypeScript code generator, never generated.
     /// </summary>
     public sealed class GlobbedHelper { }
 
@@ -36,7 +36,7 @@ namespace CK.TypeScript.Tests.PackageSelection
     using Globbing;
 
     [TestFixture]
-    public class TypeNamePatternTests
+    public class ClientSetExclusionTests
     {
         static EngineConfiguration CreateConfiguration( out System.Text.Json.Nodes.JsonObject ts, NormalizedPath targetProjectPath )
         {
@@ -57,42 +57,16 @@ namespace CK.TypeScript.Tests.PackageSelection
         }
 
         [Test]
-        public async Task a_pattern_registers_the_Poco_types_and_lists_the_packages_Async()
-        {
-            var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
-            var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
-            ts.AddType( "CK.TypeScript.Tests.Globbing.*, CK.TypeScript.Tests" );
-            await engineConfig.RunSuccessfullyAsync();
-
-            // The IGlobbedPoco is registered, the GlobbedPackage is listed (its EnumG is registered), the GlobbedHelper is ignored.
-            var globbed = GeneratedFiles( targetProjectPath, "Globbing" );
-            globbed.ShouldContain( "EnumG" );
-            globbed.ShouldContain( n => n.Contains( "GlobbedPoco" ) );
-            // A package is listed: the other packages are not selected.
-            GeneratedFiles( targetProjectPath, "PackageSelection" ).ShouldBeEmpty();
-        }
-
-        [Test]
         public async Task the_type_set_of_the_client_excludes_the_packages_Async()
         {
             var targetProjectPath = TestHelper.CleanupFolder( TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath(), false );
-            var engineConfig = CreateConfiguration( out var ts, targetProjectPath );
+            var engineConfig = CreateConfiguration( out _, targetProjectPath );
             engineConfig.FirstBinPath.FindTypeSet( TSTestHelperExtensions.DefaultClientName )!.ExcludedTypes.Add( typeof( PackageC ) );
             await engineConfig.RunSuccessfullyAsync();
 
             GeneratedFiles( targetProjectPath, "PackageSelection" ).ShouldBe( ["EnumA", "EnumB"] );
-            // Without a pattern, the IGlobbedPoco is not registered.
+            // A Poco that no package registers (and no frontier brings) is not generated.
             GeneratedFiles( targetProjectPath, "Globbing" ).ShouldBe( ["EnumG"] );
-        }
-
-        [Test]
-        public void a_pattern_can_only_configure_the_Folder()
-        {
-            var pattern = TypeNamePattern.Parse( "CK.TypeScript.Tests.Globbing.*, CK.TypeScript.Tests" );
-            new TypeScriptTypeGlobConfiguration( pattern, new TypeScriptTypeAttribute { Folder = "Globbed" } ).Configuration!.Folder.ShouldBe( "Globbed" );
-            Util.Invokable( () => new TypeScriptTypeGlobConfiguration( pattern, new TypeScriptTypeAttribute { TypeName = "X" } ) )
-                .ShouldThrow<ArgumentException>()
-                .Message.ShouldContain( "Only the Folder can be configured for the type name pattern 'CK.TypeScript.Tests.Globbing.*, CK.TypeScript.Tests'." );
         }
     }
 }

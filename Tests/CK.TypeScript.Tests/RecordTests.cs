@@ -86,7 +86,7 @@ public partial class RecordTests
         };
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, types );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( types );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -208,7 +208,7 @@ public partial class RecordTests
         };
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, tsTypes );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( tsTypes )
                                        .Add( typeof( Rec1 ), typeof( Rec2 ), typeof( Rec3 ) );
         await engineConfig.RunSuccessfullyAsync();
@@ -284,7 +284,7 @@ public partial class RecordTests
 
         // We don't need any C# backend here.
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IRecTryPoco ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( IRecTryPoco ), typeof( RecTry ) );
         await engineConfig.RunSuccessfullyAsync();
 
@@ -314,7 +314,7 @@ public partial class RecordTests
         var targetProjectPath = TestHelper.GetTypeScriptGeneratedOnlyTargetProjectPath();
 
         var engineConfig = TestHelper.CreateDefaultEngineConfiguration( compileOption: CompileOption.None );
-        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IRecWithNonNullDefaultPoco ) );
+        engineConfig.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath );
         engineConfig.FirstBinPath.Types.Add( typeof( IRecWithNonNullDefaultPoco ), typeof( RecWithNonNullDefault ) );
         await engineConfig.RunSuccessfullyAsync();
 

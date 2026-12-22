@@ -27,11 +27,9 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     readonly HashSet<TypeScriptGroupOrPackageAttributeImpl> _selected;
     readonly HashSet<ICachedType> _unselected;
     readonly IReadOnlySet<ICachedType> _space;
-    // The registered types that must be generated, with what registers them: the configuration of the client, the
-    // packages and the generators (EnsureRegister). The other ones are only configured ([TypeScriptType], a pattern).
+    // The registered types that must be generated, with what registers them: the packages and the generators
+    // (EnsureRegister). The other ones are only configured ([TypeScriptType]).
     readonly Dictionary<Type, string> _required;
-    // The types listed by the configuration of the client without TypeScript settings.
-    readonly HashSet<Type> _listedAlone;
     string? _currentOrigin;
     IPocoTypeSet? _restriction;
     string? _restrictionDescription;
@@ -41,7 +39,6 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     TypeScriptInitializer( TypeScriptGenContext target,
                            Dictionary<Type, RegisteredType> regTypes,
                            Dictionary<Type, string> required,
-                           HashSet<Type> listedAlone,
                            IPocoTypeSet allExchangeableSet,
                            PocoSerializationLayer? serializationLayer,
                            TypeScriptIntegrationContext? integrationContext,
@@ -52,7 +49,6 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         _target = target;
         _regTypes = regTypes;
         _required = required;
-        _listedAlone = listedAlone;
         _globals = new List<ITSCodeGenerator>();
         _allExchangeableSet = allExchangeableSet;
         _serializationLayer = serializationLayer;
@@ -137,10 +133,9 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     /// Poco types of the target are then exactly this set (without a restriction, they are the closure of the registered
     /// ones):
     /// <list type="bullet">
-    ///   <item>a Poco type that the configuration of the client, a package or a generator registers must be in it (an
-    ///   error otherwise; listed by the configuration without TypeScript settings, it is useless: a warning);</item>
-    ///   <item>a Poco type that only a <see cref="TypeScriptTypeAttribute"/> or a type name pattern configures is
-    ///   generated only when it is in it (its settings apply).</item>
+    ///   <item>a Poco type that a package or a generator registers must be in it (an error otherwise);</item>
+    ///   <item>a Poco type that only a <see cref="TypeScriptTypeAttribute"/> configures is generated only when it is in it
+    ///   (its settings apply).</item>
     /// </list>
     /// </summary>
     /// <param name="pocoTypes">The Poco types of the target.</param>
@@ -245,18 +240,16 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
             {
                 if( !isInSet )
                 {
-                    var fix = _restrictionFix?.Invoke( reg.PocoType );
-                    monitor.Error( $"The Poco type '{reg.PocoType.CSharpName}' is registered by {origin} but it is not in {_restrictionDescription}.{(fix != null ? " " + fix : null)}" );
+                    // A package or a generator registers the nullable type: the messages name the Poco type.
+                    var poco = reg.PocoType.NonNullable;
+                    var fix = _restrictionFix?.Invoke( poco );
+                    monitor.Error( $"The Poco type '{poco.CSharpName}' is registered by {origin} but it is not in {_restrictionDescription}.{(fix != null ? " " + fix : null)}" );
                     success = false;
-                }
-                else if( _listedAlone.Contains( type ) )
-                {
-                    monitor.Warn( $"The Poco type '{reg.PocoType.CSharpName}' is listed by {origin} without TypeScript settings: it is useless, {_restrictionDescription} brings it." );
                 }
             }
             else if( !isInSet )
             {
-                // Only configured (a [TypeScriptType], a type name pattern): it is generated only when it is in the set.
+                // Only configured (a [TypeScriptType]): it is generated only when it is in the set.
                 (notInSet ??= new List<Type>()).Add( type );
             }
         }
@@ -271,8 +264,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     }
 
     /// <summary>
-    /// Creates the initializer of a target: the registered types (from the configuration, the client's type set and the
-    /// attributes of the types of the App) and the selected packages, and the integration context.
+    /// Creates the initializer of a target: the registered types (from the attributes of the types of the App) and the
+    /// selected packages, and the integration context.
     /// Null on error.
     /// </summary>
     internal static TypeScriptInitializer? Create( IActivityMonitor monitor,
@@ -283,18 +276,16 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     {
         var configuration = target.Configuration;
         var required = new Dictionary<Type, string>();
-        var listedAlone = new HashSet<Type>();
-        if( BuildRegTypesFromConfiguration( monitor, configuration, target.ClientSet, allExchangeableSet, required, listedAlone, out var regTypes )
-            // The [TypeScriptType] of the App's types: a client's set has its packages and what they include, the Poco types
-            // travel by its frontier (a frontier Poco outside its set keeps its TypeScript settings).
-            && BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.App.Group.ConfiguredTypes.AllTypes ), allExchangeableSet )
-            && ApplySelection( monitor, target, allExchangeableSet, regTypes, selection )
+        var regTypes = new Dictionary<Type, RegisteredType>();
+        // The [TypeScriptType] of the App's types: a client's set has its packages and what they include, the Poco types
+        // travel by its frontier (a frontier Poco outside its set keeps its TypeScript settings).
+        if( BuildRegTypesFromAttributes( monitor, regTypes, OrderByName( target.App.Group.ConfiguredTypes.AllTypes ), allExchangeableSet )
+            && ApplySelection( monitor, regTypes, selection )
             && InitializeIntegrationContext( monitor, configuration, out var integrationContext ) )
         {
             var i = new TypeScriptInitializer( target,
                                                regTypes,
                                                required,
-                                               listedAlone,
                                                allExchangeableSet,
                                                serializationLayer,
                                                integrationContext,
@@ -306,67 +297,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         return null;
     }
 
-    // Step 1.
-    static bool BuildRegTypesFromConfiguration( IActivityMonitor monitor,
-                                                TypeScriptTargetConfiguration configuration,
-                                                TypeSetConfiguration clientSet,
-                                                IPocoTypeSet allExchangeableSet,
-                                                Dictionary<Type, string> required,
-                                                HashSet<Type> listedAlone,
-                                                out Dictionary<Type, RegisteredType> registeredTypes )
-    {
-        registeredTypes = new Dictionary<Type, RegisteredType>();
-        var typesOrigin = $"the \"{TypeScriptAppBuilderContributor.FeatureName}:{nameof( TypeScriptClientConfiguration.Types )}\" of the client '{configuration.Name}'";
-        var setOrigin = $"the type set \"Types\" of the client '{configuration.Name}'";
-        using( monitor.OpenInfo( $"Building TypeScriptAttribute for {configuration.Types.Count + configuration.GlobTypes.Count} Type configurations." ) )
-        {
-            bool success = true;
-            foreach( var (type, attr) in configuration.Types )
-            {
-                // If the configured type is a PocoType, then it MUST belong to the exchangeable set of types.
-                // If the configured type is a not a PocoType, we consider it as a simple C# type (that must
-                // eventually be handled by a TypeScript code generator).
-                var pocoType = allExchangeableSet.TypeSystem.FindByType( type );
-                if( pocoType != null )
-                {
-                    pocoType = pocoType.NonNullable;
-                    if( !allExchangeableSet.Contains( pocoType ) )
-                    {
-                        // If it is a IPocoType, then it must be exchangeable.
-                        // This is an error since it appears in the configuration.
-                        monitor.Error( $"Registered Poco type '{pocoType}' is not exchangeable." );
-                        success = false;
-                    }
-                }
-                if( success )
-                {
-                    registeredTypes.Add( type, new RegisteredType( null, pocoType, attr ) );
-                    required.Add( type, typesOrigin );
-                    if( attr == null ) listedAlone.Add( type );
-                }
-            }
-            // The exchangeable Pocos listed by the type set of the client are registered (the Types of the TypeScript
-            // configuration are the ones that override their TypeScript configuration).
-            foreach( var type in clientSet.Types )
-            {
-                if( registeredTypes.ContainsKey( type ) ) continue;
-                var pocoType = allExchangeableSet.TypeSystem.FindByType( type )?.NonNullable;
-                if( pocoType == null ) continue;
-                if( !allExchangeableSet.Contains( pocoType ) )
-                {
-                    monitor.Error( $"The Poco type '{pocoType}' listed by the type set of the client '{clientSet.Name}' is not exchangeable." );
-                    success = false;
-                    continue;
-                }
-                registeredTypes.Add( type, new RegisteredType( null, pocoType, null ) );
-                required.Add( type, setOrigin );
-                listedAlone.Add( type );
-            }
-            return success;
-        }
-    }
-
-    // Step 2: the [TypeScriptType] and the ITSCodeGeneratorType of the App's types (their engine attribute implementations,
+    // Step 1: the [TypeScriptType] and the ITSCodeGeneratorType of the App's types (their engine attribute implementations,
     // read from the type cache).
     static bool BuildRegTypesFromAttributes( IActivityMonitor monitor,
                                              Dictionary<Type, RegisteredType> registeredTypes,
@@ -456,71 +387,26 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         return pocoType;
     }
 
-    // Step 3: the package selection (a product of the App, see TypeScriptClientsAttributeImpl.SelectPackages) applied to
-    // the target.
-    //
-    // A package is not a TypeScript type: the packages are never registered types (a package with a TypeScript type
-    // configuration is an error).
-    // The type name patterns (the GlobTypes) register the exchangeable Poco compliant types of the App that they match (the
-    // packages of the client's type set that they match are roots of the selection). They are not required: when the Poco
-    // types are restricted, only the ones of the set are generated (with the pattern's Folder).
+    // Step 2: the package selection (a product of the App, see TypeScriptClientsAttributeImpl.SelectPackages) applied to
+    // the target. A package is not a TypeScript type: the packages are never registered types (a package with a
+    // [TypeScriptType] is an error).
     static bool ApplySelection( IActivityMonitor monitor,
-                                TypeScriptGenContext target,
-                                IPocoTypeSet allExchangeableSet,
                                 Dictionary<Type, RegisteredType> regTypes,
                                 TypeScriptPackageSelection.Target selection )
     {
         bool success = true;
-        var allPackages = selection.Packages.Concat( selection.UnselectedPackages ).ToList();
-        foreach( var p in allPackages )
+        foreach( var p in selection.Packages.Concat( selection.UnselectedPackages ) )
         {
             if( regTypes.Remove( p.DecoratedType, out var reg ) && reg.Attribute != null )
             {
-                monitor.Error( $"TypeScript package '{p.DecoratedType:C}' is listed in the Types with a TypeScript type configuration: a package is not a TypeScript type." );
+                monitor.Error( $"TypeScript package '{p.DecoratedType:C}' has a [TypeScriptType]: a package is not a TypeScript type." );
                 success = false;
             }
         }
-        if( !success ) return false;
-        var configuration = target.Configuration;
-        if( configuration.GlobTypes.Count > 0 )
-        {
-            var packageTypes = allPackages.Where( p => p.HasResPackage ).Select( p => p.DecoratedType ).ToHashSet();
-            foreach( var g in configuration.GlobTypes )
-            {
-                int pocoCount = 0;
-                int packageCount = 0;
-                foreach( var t in target.App.Group.ConfiguredTypes.AllTypes )
-                {
-                    var type = t.Type;
-                    if( !g.Pattern.Matches( type ) ) continue;
-                    if( packageTypes.Contains( type ) )
-                    {
-                        if( target.Contains( t ) ) ++packageCount;
-                    }
-                    else if( !regTypes.ContainsKey( type ) )
-                    {
-                        var pocoType = allExchangeableSet.TypeSystem.FindByType( type )?.NonNullable;
-                        if( pocoType != null && allExchangeableSet.Contains( pocoType ) )
-                        {
-                            regTypes.Add( type, new RegisteredType( null, pocoType, g.Configuration ) );
-                            ++pocoCount;
-                        }
-                    }
-                }
-                if( pocoCount == 0 && packageCount == 0 )
-                {
-                    monitor.Warn( $"The type name pattern '{g.Pattern}' selects no Poco compliant type nor package." );
-                }
-                else
-                {
-                    monitor.Info( $"The type name pattern '{g.Pattern}' selects {pocoCount} Poco compliant types and {packageCount} packages." );
-                }
-            }
-        }
-        return true;
+        return success;
     }
 
-    // Step 4
+    // Step 3
     static bool InitializeIntegrationContext( IActivityMonitor monitor,
                                               TypeScriptTargetConfiguration configuration,
                                               out TypeScriptIntegrationContext? integrationContext )
@@ -534,7 +420,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
         return true;
     }
 
-    // Step 5: the [RegisterTypeScriptType] of the selected packages.
+    // Step 4: the [RegisterTypeScriptType] of the selected packages.
     bool RegisterPackageTypes( IActivityMonitor monitor )
     {
         using( monitor.OpenInfo( $"Initializing {_packages.Count} TypeScript packages." ) )
@@ -559,8 +445,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     /// <summary>
     /// Computes the selection of the packages of a target (a product of the App: it doesn't need the Poco type system).
     /// <para>
-    /// The packages listed in the configuration's Types, the ones listed by the type set of the client and the ones that
-    /// a type name pattern of the Types matches are the roots (the listed ones must have resources). When no package is
+    /// The packages listed by the type set of the client are the roots (the ones that have resources). When no package is
     /// listed, the roots are the packages that are not optional. The candidates are the members of the client's type set.
     /// The selected packages are the closure of the roots among the candidates, computed from the types' attributes (and
     /// mappings), plus the packages that have no ResPackage (the AppComponent). The other ones are registered as optional
@@ -576,38 +461,12 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                                                                        IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> allPackages,
                                                                        IReadOnlySet<ICachedType> space )
     {
-        bool success = true;
         var listed = new HashSet<Type>();
+        // The TypeScript packages listed by the type set of the client are the roots (one without resources is always
+        // handled: it is not a root).
         foreach( var p in allPackages )
         {
-            if( configuration.Types.ContainsKey( p.DecoratedType ) )
-            {
-                if( !p.HasResPackage )
-                {
-                    monitor.Error( $"TypeScript package '{p.DecoratedType:C}' cannot be listed in the Types: it has no resources and is always handled." );
-                    success = false;
-                }
-                listed.Add( p.DecoratedType );
-            }
-            // The TypeScript packages listed by the type set of the client are the roots (one without resources is always
-            // handled: it is not a root).
-            else if( p.HasResPackage && clientSet.Types.Contains( p.DecoratedType ) )
-            {
-                listed.Add( p.DecoratedType );
-            }
-        }
-        if( !success ) return null;
-        // The type name patterns select the packages.
-        if( configuration.GlobTypes.Count > 0 )
-        {
-            var packageTypes = allPackages.Where( p => p.HasResPackage ).Select( p => p.DecoratedType ).ToHashSet();
-            foreach( var g in configuration.GlobTypes )
-            {
-                foreach( var t in members )
-                {
-                    if( packageTypes.Contains( t.Type ) && g.Pattern.Matches( t.Type ) ) listed.Add( t.Type );
-                }
-            }
+            if( p.HasResPackage && clientSet.Types.Contains( p.DecoratedType ) ) listed.Add( p.DecoratedType );
         }
         // The candidates are the members of the client's set.
         var candidates = allPackages.Where( p => p.HasResPackage && members.Contains( typeCache.Get( p.DecoratedType ) ) ).ToList();

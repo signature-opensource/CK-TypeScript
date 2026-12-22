@@ -28,8 +28,6 @@ public sealed class TypeScriptTargetConfiguration
                                             ImmutableConfigurationSection clientSection,
                                             BinPathConfiguration binPath,
                                             NormalizedPath targetProjectPath,
-                                            IReadOnlyDictionary<Type, TypeScriptTypeAttribute?> types,
-                                            IReadOnlyList<TypeScriptTypeGlobConfiguration> globTypes,
                                             NormalizedCultureInfo defaultCulture,
                                             IReadOnlySet<NormalizedCultureInfo> activeCultures,
                                             CKGenIntegrationMode integrationMode,
@@ -48,8 +46,6 @@ public sealed class TypeScriptTargetConfiguration
         BinPath = binPath;
         TargetProjectPath = targetProjectPath;
         TargetCKGenPath = targetProjectPath.AppendPart( "ck-gen" );
-        Types = types;
-        GlobTypes = globTypes;
         DefaultCulture = defaultCulture;
         ActiveCultures = activeCultures;
         IntegrationMode = integrationMode;
@@ -118,17 +114,6 @@ public sealed class TypeScriptTargetConfiguration
     /// Gets the "ck-gen" folder of the <see cref="TargetProjectPath"/>.
     /// </summary>
     public NormalizedPath TargetCKGenPath { get; }
-
-    /// <summary>
-    /// Gets the TypeScript settings of types (see <see cref="TypeScriptClientConfiguration.Types"/>): a listed package
-    /// is a root of the package selection (it has no settings).
-    /// </summary>
-    public IReadOnlyDictionary<Type, TypeScriptTypeAttribute?> Types { get; }
-
-    /// <summary>
-    /// Gets the type name patterns of the <see cref="TypeScriptClientConfiguration.Types"/>.
-    /// </summary>
-    public IReadOnlyList<TypeScriptTypeGlobConfiguration> GlobTypes { get; }
 
     /// <summary>
     /// Gets the default culture (the code default, "en", when not configured).
@@ -239,15 +224,6 @@ public sealed class TypeScriptTargetConfiguration
         if( !targetProjectPath.IsRooted ) targetProjectPath = basePath.Combine( targetProjectPath );
         targetProjectPath = targetProjectPath.ResolveDots();
 
-        var types = new Dictionary<Type, TypeScriptTypeAttribute?>();
-        var globTypes = new List<TypeScriptTypeGlobConfiguration>();
-        if( m.Types != null )
-        {
-            foreach( var t in m.Types )
-            {
-                success &= AddType( monitor, section!, t, types, globTypes );
-            }
-        }
         var defaultCulture = NormalizedCultureInfo.CodeDefault;
         var activeCultures = new HashSet<NormalizedCultureInfo>();
         try
@@ -291,8 +267,6 @@ public sealed class TypeScriptTargetConfiguration
                                                   client,
                                                   binPath,
                                                   targetProjectPath,
-                                                  types,
-                                                  globTypes,
                                                   defaultCulture,
                                                   activeCultures,
                                                   m.IntegrationMode ?? CKGenIntegrationMode.Inline,
@@ -305,53 +279,6 @@ public sealed class TypeScriptTargetConfiguration
                                                   libraryVersions,
                                                   m.IgnoreVersionsBound ?? false,
                                                   m.GenerateDocumentation ?? true );
-    }
-
-    // An entry of the "Types": a type name (its TypeScript settings) or a type name pattern (only a Folder).
-    static bool AddType( IActivityMonitor monitor,
-                         ImmutableConfigurationSection section,
-                         TypeScriptTypeConfiguration t,
-                         Dictionary<Type, TypeScriptTypeAttribute?> types,
-                         List<TypeScriptTypeGlobConfiguration> globTypes )
-    {
-        var path = $"{section.Path}:{nameof( TypeScriptClientConfiguration.Types )}";
-        try
-        {
-            TypeScriptTypeAttribute? attr = null;
-            if( t.TypeName != null || t.Folder != null || t.FileName != null || t.SameFileAs != null || t.SameFolderAs != null )
-            {
-                attr = new TypeScriptTypeAttribute
-                {
-                    TypeName = string.IsNullOrWhiteSpace( t.TypeName ) ? null : t.TypeName,
-                    Folder = t.Folder,
-                    FileName = string.IsNullOrWhiteSpace( t.FileName ) ? null : t.FileName
-                };
-                if( !string.IsNullOrWhiteSpace( t.SameFileAs ) ) attr.SameFileAs = SimpleTypeFinder.WeakResolver( t.SameFileAs, throwOnError: true )!;
-                if( !string.IsNullOrWhiteSpace( t.SameFolderAs ) ) attr.SameFolderAs = SimpleTypeFinder.WeakResolver( t.SameFolderAs, throwOnError: true )!;
-            }
-            if( TypeNamePattern.IsPattern( t.Name ) )
-            {
-                if( !TypeNamePattern.TryParse( t.Name, out var pattern, out var error ) )
-                {
-                    monitor.Error( $"Invalid type name pattern '{t.Name}' in \"{path}\": {error}" );
-                    return false;
-                }
-                globTypes.Add( new TypeScriptTypeGlobConfiguration( pattern, attr ) );
-                return true;
-            }
-            var type = SimpleTypeFinder.WeakResolver( t.Name, throwOnError: true )!;
-            if( !types.TryAdd( type, attr ) )
-            {
-                monitor.Error( $"Duplicate type '{type:C}' in \"{path}\"." );
-                return false;
-            }
-            return true;
-        }
-        catch( Exception ex )
-        {
-            monitor.Error( $"Invalid type '{t.Name}' in \"{path}\".", ex );
-            return false;
-        }
     }
 
     static string NormalizeFolderPath( string p )

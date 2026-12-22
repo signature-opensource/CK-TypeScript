@@ -115,14 +115,15 @@ public class TypeScriptGroupOrPackageAttributeImpl : EngineAttributeImpl<ICached
             var registered = aType.GetGenericArguments()[0];
             success &= initializer.EnsureRegister( monitor, registered, mustBePocoType: false, attr =>
             {
-                // A Register cannot override.
+                // A Register cannot override: a setting that it sets must be the current one (without settings, it keeps
+                // the current configuration).
                 if( attr != null )
                 {
-                    if( r.TypeName != attr.TypeName
-                       || r.FileName != attr.FileName
-                       || r.Folder != attr.Folder
-                       || r.SameFileAs != attr.SameFileAs
-                       || r.SameFolderAs != attr.SameFolderAs )
+                    if( (r.TypeName != null && r.TypeName != attr.TypeName)
+                        || (r.FileName != null && r.FileName != attr.FileName)
+                        || (r.Folder != null && r.Folder != attr.Folder)
+                        || (r.SameFileAs != null && r.SameFileAs != attr.SameFileAs)
+                        || (r.SameFolderAs != null && r.SameFolderAs != attr.SameFolderAs) )
                     {
                         monitor.Error( $"[RegisterTypeScriptType] on '{DecoratedType:N}' overrides current '{registered:C}' configuration." );
                         overrideError = true;

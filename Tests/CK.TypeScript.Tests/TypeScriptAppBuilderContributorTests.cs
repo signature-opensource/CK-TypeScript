@@ -11,8 +11,6 @@ namespace CK.TypeScript.Tests;
 [TestFixture]
 public class TypeScriptAppBuilderContributorTests
 {
-    public sealed class Configured { }
-
     static (AppBuilderContext Context, PartyClientAppBuilderContributor Clients, bool Success) Contribute( string appJson )
     {
         var engine = new EngineConfiguration();
@@ -42,7 +40,7 @@ public class TypeScriptAppBuilderContributorTests
                       "Types": [ "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests, CK.TypeScript.Tests" ],
                       "TypeScript": {
                         "ActiveCultures": [ "en", "fr" ],
-                        "Types": [ { "Name": "CK.TypeScript.Tests.TypeScriptAppBuilderContributorTests+Configured, CK.TypeScript.Tests", "TypeName": "Renamed" } ]
+                        "GenerateDocumentation": false
                       },
                       "Hosting": { "UseDist": true, "StaticFiles": { "AssetsMaxAge": "01:00:00" } }
                     },
@@ -63,10 +61,10 @@ public class TypeScriptAppBuilderContributorTests
         // compile keys; not the run time keys of "Hosting".
         var app = context.Apps[0];
         app.CompileValues.ShouldBe( ["AppIdentity:Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
-                                     "AppIdentity:Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
+                                     "AppIdentity:Local:PartyClient:MiniApp:TypeScript:GenerateDocumentation"], ignoreOrder: true );
         app.CompileKeys.ShouldBe( ["AppIdentity:Local:PartyClient:MiniApp:Types",
                                    "AppIdentity:Local:PartyClient:MiniApp:TypeScript:ActiveCultures",
-                                   "AppIdentity:Local:PartyClient:MiniApp:TypeScript:Types"], ignoreOrder: true );
+                                   "AppIdentity:Local:PartyClient:MiniApp:TypeScript:GenerateDocumentation"], ignoreOrder: true );
         // The features stay declared in the projection.
         app.DeclarationKeys.ShouldBe( ["AppIdentity:Local:PartyClient:App:TypeScript", "AppIdentity:Local:PartyClient:MiniApp:TypeScript"], ignoreOrder: true );
     }

@@ -18,11 +18,10 @@ public readonly struct RegisteredType
     }
 
     /// <summary>
-    /// Gets the attribute that configures the TSType. This is null if the type:
-    /// <list type="bullet">
-    /// <item>Doesn't appear in the <see cref="TypeScriptTargetConfiguration.Types"/> configuration or appears with a null attribute.</item>
-    /// <item>And has only one or more attribute that implement <see cref="ITSCodeGeneratorType"/> type specific generators.</item>
-    /// </list>
+    /// Gets the attribute that configures the TSType: its <see cref="TypeScriptTypeAttribute"/>, or the settings of the
+    /// <see cref="RegisterTypeScriptTypeAttribute{T}"/> that registers it. This is null if the type has neither (only
+    /// attributes that implement <see cref="ITSCodeGeneratorType"/> type specific generators, or a registration without
+    /// settings).
     /// </summary>
     public readonly TypeScriptTypeAttribute? Attribute;
 
