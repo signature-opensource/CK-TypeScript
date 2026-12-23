@@ -29,7 +29,8 @@ engine handlers (CK.Engine.ReaDI). In each App:
   [CK.TypeScript](../CK.TypeScript/README.md#selecting-the-packages-of-a-client)). The TypeScript space of the App (its
   TypeScript packages and groups and the abstractions they implement, `TypeScriptPackageSelection.Target.Space`) is the
   compatibility rule of the selection and of the resource space of each target: a relation to another resource group is
-  ignored.
+  ignored. Outside a run (the configurator's plugins), `TypeScriptInitializer.SelectClientPackages` computes the
+  selection of one client the same way, from the types of the App and the client's type set.
 - `BurnClients` burns, in the generated code of the App (the `CompiledConfigurationBuilder` of CK.Engine), what the build
   computes for each client: its `ProjectPath` and its `Facts` (the union of the `[PartyClientFact]` of its selected
   TypeScript packages). It also writes the `"$StObjGen/Clients.props"` of the host: the client applications that its

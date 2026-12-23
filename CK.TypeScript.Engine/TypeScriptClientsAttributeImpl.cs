@@ -157,7 +157,7 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
         bool success = true;
         foreach( var target in clients.Targets )
         {
-            var s = TypeScriptInitializer.SelectPackages( monitor, app.Group.TypeCache, target.Configuration, target.ClientSet, target.Members, allPackages, space );
+            var s = TypeScriptInitializer.SelectPackages( monitor, app.Group.TypeCache, target.Configuration.Name, target.ClientSet, target.Members, allPackages, space );
             if( s == null ) success = false;
             else selection.Add( target.Configuration.Name, s );
         }

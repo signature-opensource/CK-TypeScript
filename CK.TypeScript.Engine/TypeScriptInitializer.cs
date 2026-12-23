@@ -455,7 +455,7 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
     /// </summary>
     internal static TypeScriptPackageSelection.Target? SelectPackages( IActivityMonitor monitor,
                                                                        GlobalTypeCache typeCache,
-                                                                       TypeScriptTargetConfiguration configuration,
+                                                                       string clientName,
                                                                        TypeSetConfiguration clientSet,
                                                                        IReadOnlySet<ICachedType> members,
                                                                        IReadOnlyList<TypeScriptGroupOrPackageAttributeImpl> allPackages,
@@ -474,8 +474,8 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
                         ? listed
                         : candidates.Where( p => !IsOptional( typeCache.Get( p.DecoratedType ) ) ).Select( p => p.DecoratedType ).ToHashSet();
         using( monitor.OpenInfo( listed.Count > 0
-                                    ? $"Selecting the TypeScript packages of the client '{configuration.Name}' from {listed.Count} listed packages (out of {candidates.Count} candidates)."
-                                    : $"Selecting the TypeScript packages of the client '{configuration.Name}' from {roots.Count} non optional packages (out of {candidates.Count} candidates)." ) )
+                                    ? $"Selecting the TypeScript packages of the client '{clientName}' from {listed.Count} listed packages (out of {candidates.Count} candidates)."
+                                    : $"Selecting the TypeScript packages of the client '{clientName}' from {roots.Count} non optional packages (out of {candidates.Count} candidates)." ) )
         {
             // A reference to a resource group of another space (an option, a party component...) is ignored.
             var closure = ResPackageClosure.Compute( monitor,
@@ -492,6 +492,37 @@ public sealed class TypeScriptInitializer : ITypeScriptContextInitializer
 
         // Same as the resource space: optional if a IOptionalResourceGroupAttribute says so.
         static bool IsOptional( ICachedType t ) => t.RawAttributes.OfType<IOptionalResourceGroupAttribute>().Any( a => a.IsOptional );
+    }
+
+    /// <summary>
+    /// Computes the selection of the TypeScript packages of a client outside an engine run (the configurator's plugins), as
+    /// the build does (see <see cref="TypeScriptClientsAttributeImpl.SelectPackages"/>): the TypeScript packages of the
+    /// types of the App, the roots listed by the type set of the client (or its non optional packages), their closure
+    /// among the members of the client's type set.
+    /// </summary>
+    /// <param name="monitor">The monitor.</param>
+    /// <param name="typeCache">The type cache of the App.</param>
+    /// <param name="appTypes">The types of the App.</param>
+    /// <param name="clientName">The name of the client (its type set is named after it).</param>
+    /// <param name="clientSet">The configuration of the client's type set.</param>
+    /// <param name="members">The members of the client's type set.</param>
+    /// <returns>The selection, null on error.</returns>
+    public static TypeScriptPackageSelection.Target? SelectClientPackages( IActivityMonitor monitor,
+                                                                          GlobalTypeCache typeCache,
+                                                                          IEnumerable<ICachedType> appTypes,
+                                                                          string clientName,
+                                                                          TypeSetConfiguration clientSet,
+                                                                          IReadOnlySet<ICachedType> members )
+    {
+        Throw.CheckNotNullArgument( monitor );
+        Throw.CheckNotNullArgument( typeCache );
+        Throw.CheckNotNullArgument( appTypes );
+        Throw.CheckNotNullOrWhiteSpaceArgument( clientName );
+        Throw.CheckNotNullArgument( clientSet );
+        Throw.CheckNotNullArgument( members );
+        var allPackages = GetAllPackages( monitor, appTypes );
+        if( allPackages == null ) return null;
+        return SelectPackages( monitor, typeCache, clientName, clientSet, members, allPackages, GetSpace( monitor, typeCache, allPackages ) );
     }
 
     /// <summary>
