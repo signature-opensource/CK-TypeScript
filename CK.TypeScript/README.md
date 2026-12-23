@@ -146,7 +146,7 @@ frontier of the client or a package registers it).
   "Types": [ "Acme.Front.MiniAppPackage, Acme.Front" ],
   "ExcludedTypes": [ "Acme.Front.HeavyChartsPackage, Acme.Front" ],
   "TypeScript": true,
-  // The Poco types that the MiniApp exchanges (CK.Cris.AspNet): they are generated.
+  // The Poco types that the MiniApp exchanges (CK.Cris.PartyClient): they are generated.
   "Cris": { "Frontier": { "Types": [ "Acme.Front.IInfoCommand, Acme.Front" ] } }
 }
 ```
@@ -246,8 +246,8 @@ The generated Poco types of a client (their TypeScript and their serialization) 
   FormattedString, MCString and CodeString types have no TypeScript implementation: they leave the set, with the types
   that require them (`TypeScriptInitializer.NotGeneratedTypes`).
 - **When another engine restricts them** (`TypeScriptInitializer.RestrictPocoTypes`), exactly the given set. This is
-  the Cris frontier of a client whose App serves `/.cris` (CK.Cris.AspNet): what the client can send and receive is a
-  security matter, written in its configuration, never deduced from the TypeScript. Then:
+  the Cris frontier of a client whose App has the TypeScript of the Cris commands (CK.TypeScript.Cris): what the client
+  can send and receive is a security matter, written in its configuration, never deduced from the TypeScript. Then:
   - a Poco type that a selected package or a code generator registers must be in the set (an error otherwise, the
     engine of the restriction says how to fix it);
   - a Poco type that only a `[TypeScriptType]` configures is generated only when it is in the set: its settings apply.
