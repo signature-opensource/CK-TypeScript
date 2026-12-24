@@ -14,6 +14,7 @@ namespace CK.TypeScript;
 /// Two values are written by the engine, never by the configuration: <see cref="ProjectPath"/> and <see cref="Facts"/>.
 /// </para>
 /// </summary>
+[ConfigurationModel]
 public sealed class TypeScriptClientConfiguration : IConfigurationModel
 {
     /// <summary>
