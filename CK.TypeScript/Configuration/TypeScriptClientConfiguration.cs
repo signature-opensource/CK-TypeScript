@@ -105,6 +105,7 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     /// Written by the engine (the resolved <see cref="TargetProjectPath"/>), never by the configuration.
     /// </summary>
     [Compile]
+    [ConfigurationBuildOutput]
     public string? ProjectPath { get; init; }
 
     /// <summary>
@@ -112,5 +113,6 @@ public sealed class TypeScriptClientConfiguration : IConfigurationModel
     /// without value has an empty value). Written by the engine, never by the configuration.
     /// </summary>
     [Compile]
+    [ConfigurationBuildOutput]
     public IReadOnlyDictionary<string, string> Facts { get; init; } = new Dictionary<string, string>();
 }

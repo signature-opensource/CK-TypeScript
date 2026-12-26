@@ -71,8 +71,8 @@ public class TypeScriptAppBuilderContributorTests
 
     [TestCase( """{ "TypeScript": { "Kind": "App" } }""", "Unknown key 'ckonf:Apps:Front:AppIdentity:Local:PartyClient:App:TypeScript:Kind'" )]
     [TestCase( """{ "TypeScript": "yes" }""", "a feature is declared by true or by its section" )]
-    [TestCase( """{ "TypeScript": { "Facts": { "Admin": "" } } }""", "can't be configured: the engine computes it." )]
-    [TestCase( """{ "TypeScript": { "ProjectPath": "Clients/App" } }""", "can't be configured: the engine computes it." )]
+    [TestCase( """{ "TypeScript": { "Facts": { "Admin": "" } } }""", "TypeScript:Facts' is written by the build, never by the configuration" )]
+    [TestCase( """{ "TypeScript": { "ProjectPath": "Clients/App" } }""", "TypeScript:ProjectPath' is written by the build, never by the configuration" )]
     public void invalid_clients_are_build_errors( string client, string expected )
     {
         using( TestHelper.Monitor.CollectTexts( out var texts ) )

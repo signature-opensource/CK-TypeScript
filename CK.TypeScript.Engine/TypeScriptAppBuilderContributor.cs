@@ -13,8 +13,6 @@ namespace CK.Setup;
 /// see <see cref="TypeScriptClientsAttributeImpl"/>).
 /// <list type="bullet">
 ///   <item>"TypeScript" is the build feature of the client: a client has one build feature.</item>
-///   <item>The values that the engine writes (<see cref="TypeScriptClientConfiguration.ProjectPath"/>,
-///   <see cref="TypeScriptClientConfiguration.Facts"/>) can't be configured.</item>
 ///   <item>The "Types" and "ExcludedTypes" of the client are its type set: the TypeScript engine reads the computed set
 ///   (its TypeScript packages). The TypeScript settings of the types are their <see cref="TypeScriptTypeAttribute"/>.</item>
 /// </list>
@@ -59,17 +57,6 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
             {
                 monitor.Error( $"The {c} has two build features: '{c.BuildFeature}' and '{FeatureName}'." );
                 success = false;
-                continue;
-            }
-            var section = c.Features[FeatureName];
-            // What the engine writes can't be configured.
-            foreach( var engineKey in new[] { nameof( TypeScriptClientConfiguration.ProjectPath ), nameof( TypeScriptClientConfiguration.Facts ) } )
-            {
-                if( section.TryGetSection( engineKey ) is { } k )
-                {
-                    monitor.Error( $"\"{k.Path}\" can't be configured: the engine computes it." );
-                    success = false;
-                }
             }
         }
         return success;
