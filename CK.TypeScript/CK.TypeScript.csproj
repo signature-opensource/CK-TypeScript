@@ -5,6 +5,6 @@
   <ItemGroup>
     <PackageReference Include="CK.Poco.Exc.Json" Version="37.0.2-0.configurator.2" />
     <!-- A client application is a party client: its facts come from its packages ([PartyClientFact]). -->
-    <PackageReference Include="CK.AppIdentity.PartyClient" Version="4.0.2-0.configurator.2" />
+    <PackageReference Include="CK.AppIdentity.PartyClient" Version="4.0.2-0.configurator.2.ci.31" />
   </ItemGroup>
 </Project>
