@@ -65,7 +65,7 @@ the build of its App (see [CK.TypeScript.Engine](../CK.TypeScript.Engine/README.
   "FullName": "Acme/$Front",
   "Local": {
     "PartyClient": {
-      "App":     { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 } },
+      "App":     { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 } },
       "MiniApp": { "Types": [ "Acme.Front.MiniAppPackage, Acme.Front" ],
                    "TypeScript": { "ActiveCultures": [ "en", "fr" ] },
                    "NgApp": { "DevServerPort": 4201 } }
@@ -101,7 +101,8 @@ relative to the host's project when it is under it) and its `Facts`. At run time
 are contributed to the description of the client).
 
 The client name is an identifier (letters and digits, starting with a letter). A TypeScript framework (`"NgApp"`,
-CK.TS.Angular) is a client feature that requires the "TypeScript" one and implements
+CK.TS.Angular) is a client feature that requires the "TypeScript" one (a client that declares
+"NgApp" has it: `"TypeScript"` is written only for its settings) and implements
 [`ITypeScriptFramework`](ITypeScriptFramework.cs) (a client has at most one); the "TypeScript" feature requires no
 framework (a plain TypeScript project). The engine of a framework makes a client a **client application** served by its
 host: its request path (`/` for the default one, at most one per App) and its `DevServerPort` (required, unique in the

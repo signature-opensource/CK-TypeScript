@@ -37,8 +37,8 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
     public const string ClientsPropsFileName = "Clients.props";
 
     /// <summary>
-    /// Reads the TypeScript targets of the App: the clients of its root party whose "TypeScript" feature is there (true
-    /// or its section).
+    /// Reads the TypeScript targets of the App: the clients of its root party whose "TypeScript" feature is there (true,
+    /// its section, or a feature of the client that requires it).
     /// </summary>
     /// <param name="monitor">The monitor.</param>
     /// <param name="app">The App.</param>
@@ -60,10 +60,10 @@ public sealed class TypeScriptClientsAttributeImpl : EngineAttributeImpl<ICached
         var binPath = app.Group.Configurations[0];
         foreach( var (name, client) in clients.Clients )
         {
+            if( !PartyClientEngineAttributeImpl.GetEnabledFeatures( check, client ).ContainsKey( TypeScriptAppBuilderContributor.FeatureName ) ) continue;
+            // A bare true (or a feature that another one requires) has no section: the defaults of the model.
             var declaration = client.Features.TryGetSlot( TypeScriptAppBuilderContributor.FeatureName );
-            if( declaration == null || PartyConfigurationCheck.IsFalse( declaration ) ) continue;
-            // A bare true has no section: the defaults of the model.
-            var section = declaration.Value == null ? declaration : null;
+            var section = declaration != null && declaration.Value == null ? declaration : null;
             // The options of the feature are keys of its section.
             var t = TypeScriptTargetConfiguration.Read( monitor, name, client.Features.Owner!, section, binPath, check.GetOptionNames( typeof( TypeScriptClientFeature ) ) );
             if( t == null ) success = false;

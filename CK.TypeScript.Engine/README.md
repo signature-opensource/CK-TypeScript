@@ -70,7 +70,7 @@ whether a declared client has the feature).
 
 ```jsonc
 "PartyClient": {
-  "App":     { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+  "App":     { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
   "MiniApp": { "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
                "TypeScript": { "ActiveCultures": [ "en", "fr" ] },
                "NgApp": { "DevServerPort": 4201 },

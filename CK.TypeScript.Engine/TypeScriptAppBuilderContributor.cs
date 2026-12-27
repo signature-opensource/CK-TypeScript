@@ -16,7 +16,7 @@ namespace CK.Setup;
 ///   <item>The "Types" and "ExcludedTypes" of the client are its type set: the TypeScript engine reads the computed set
 ///   (its TypeScript packages). The TypeScript settings of the types are their <see cref="TypeScriptTypeAttribute"/>.</item>
 /// </list>
-/// A package that brings a TypeScript framework ("NgApp") requires the "TypeScript" feature (see
+/// A package that brings a TypeScript framework ("NgApp") requires the "TypeScript" feature: its clients have it (see
 /// <see cref="HasTypeScript(PartyClientAppBuilderContributor.DeclaredClient)"/>).
 /// </summary>
 public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
@@ -38,13 +38,14 @@ public sealed class TypeScriptAppBuilderContributor : IAppBuilderContributor
     }
 
     /// <summary>
-    /// Gets whether a client has the "TypeScript" feature (true or its section; false turns it off).
+    /// Gets whether a client has the "TypeScript" feature: it declares it (true or its section), or one of its features
+    /// requires it ("NgApp").
     /// </summary>
     /// <param name="client">The client.</param>
     /// <returns>True when the client has the "TypeScript" feature.</returns>
     public static bool HasTypeScript( PartyClientAppBuilderContributor.DeclaredClient client )
     {
-        return client.Features.TryGetValue( FeatureName, out var f ) && !string.Equals( f.Value, "false", StringComparison.OrdinalIgnoreCase );
+        return client.HasFeature( FeatureName );
     }
 
     /// <inheritdoc />
